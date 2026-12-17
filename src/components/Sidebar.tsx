@@ -49,6 +49,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
   const pathname = usePathname()
   const { data: session } = useSession()
   const role = (session?.user as any)?.role
+  const isAdmin = role === "ADMIN"
 
   const navigation = role === "RECRUITER" ? recruiterNavigation : (role === "ASSOCIATE_PARTNER" ? associatePartnerNavigation : adminNavigation)
 
@@ -59,17 +60,37 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
 
       <div className="flex h-36 items-center justify-center border-b border-border px-4 py-4 relative z-10">
         <div className="flex flex-col items-center justify-center w-full h-full">
-          <Image
-            src="/logo.png"
-            alt="Talentonus Logo"
-            width={288}
-            height={144}
-            className="object-contain w-full max-w-[216px] h-auto brightness-0 invert opacity-90 drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]"
-            priority
-          />
-          <span className="text-[10px] font-medium text-accent -mt-5 uppercase tracking-[0.2em] shadow-accent">
-            {role === "RECRUITER" ? "Recruiter Portal" : (role === "ASSOCIATE_PARTNER" ? "Associate Partner" : "ATS Admin")}
-          </span>
+          {isAdmin ? (
+            <>
+              <div className="flex h-[68px] w-full max-w-[216px] items-center justify-center overflow-hidden rounded-xl bg-white px-2 shadow-sm">
+                <Image
+                  src="/admin/talentonus-logo.png"
+                  alt="Talentonus Logo"
+                  width={1024}
+                  height={576}
+                  className="h-auto w-full object-contain"
+                  priority
+                />
+              </div>
+              <span className="mt-2.5 text-[10px] font-medium text-accent uppercase tracking-[0.2em] shadow-accent">
+                ATS Admin
+              </span>
+            </>
+          ) : (
+            <>
+              <Image
+                src="/logo.png"
+                alt="Talentonus Logo"
+                width={288}
+                height={144}
+                className="object-contain w-full max-w-[216px] h-auto brightness-0 invert opacity-90 drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]"
+                priority
+              />
+              <span className="text-[10px] font-medium text-accent -mt-5 uppercase tracking-[0.2em] shadow-accent">
+                {role === "RECRUITER" ? "Recruiter Portal" : (role === "ASSOCIATE_PARTNER" ? "Associate Partner" : "ATS Admin")}
+              </span>
+            </>
+          )}
         </div>
       </div>
 

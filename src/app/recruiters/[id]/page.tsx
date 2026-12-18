@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_PROFILE_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
 import { Users, FileText, CheckCircle, Briefcase , IndianRupee } from "lucide-react"
 
@@ -17,7 +18,8 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
 
   const recruiter = await prisma.user.findUnique({
     where: { id },
-    include: {
+    select: {
+      ...SAFE_USER_PROFILE_SELECT,
       candidates: {
         include: {
           applications: true

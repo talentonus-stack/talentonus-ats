@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import Link from "next/link"
 import { Eye, Pencil, UserPlus } from "lucide-react"
 import { authOptions } from "@/lib/auth"
@@ -21,6 +22,12 @@ export default async function RecruitersPage() {
     recruiters = await prisma.user.findMany({
       where: {
         role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] }
+      },
+      select: {
+        ...SAFE_USER_SUMMARY_SELECT,
+        mobile: true,
+        location: true,
+        status: true,
       },
       orderBy: { createdAt: "desc" }
     })

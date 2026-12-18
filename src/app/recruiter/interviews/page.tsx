@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
 import RecruiterInterviewsClient from "./RecruiterInterviewsClient"
 
@@ -20,7 +21,7 @@ export default async function RecruiterInterviewsPage() {
         application: true,
         candidate: true,
         job: { include: { company: true } },
-        recruiter: true,
+        recruiter: { select: SAFE_USER_SUMMARY_SELECT },
       },
       orderBy: { createdAt: "desc" }
     })

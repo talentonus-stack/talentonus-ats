@@ -8,7 +8,7 @@ import { formatCreatedDate } from "@/lib/dateUtils"
 
 export const dynamic = "force-dynamic"
 
-export default async function ViewJobPage({ params }: { params: { id: string } }) {
+export default async function ViewJobPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions)
   if (!session || !["ADMIN", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
     redirect("/login")

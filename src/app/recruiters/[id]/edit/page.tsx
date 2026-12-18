@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_PROFILE_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
 import bcrypt from "bcryptjs"
 
@@ -16,7 +17,8 @@ export default async function EditRecruiterPage({ params }: { params: Promise<{ 
   const { id } = await params;
 
   const recruiter = await prisma.user.findUnique({
-    where: { id }
+    where: { id },
+    select: SAFE_USER_PROFILE_SELECT
   })
 
   if (!recruiter) {

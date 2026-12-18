@@ -6,7 +6,7 @@ import NewCandidateClientForm from "../../new/NewCandidateClientForm"
 
 export const dynamic = "force-dynamic"
 
-export default async function EditCandidatePage({ params }: { params: { id: string } }) {
+export default async function EditCandidatePage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions)
   if (!session || !["RECRUITER", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
     redirect("/recruiter-login")

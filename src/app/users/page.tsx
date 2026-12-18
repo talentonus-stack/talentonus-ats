@@ -2,6 +2,7 @@ import { authOptions } from "@/lib/auth"
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_LIST_SELECT } from "@/lib/userSelects"
 import UserListClient from "./UserListClient"
 import PageHeader from "@/components/PageHeader"
 import { UserCheck } from "lucide-react"
@@ -22,6 +23,7 @@ export default async function UsersPage() {
   let users: any[] = []
   try {
     users = await prisma.user.findMany({
+      select: SAFE_USER_LIST_SELECT,
       orderBy: { createdAt: "desc" }
     })
   } catch (e) {

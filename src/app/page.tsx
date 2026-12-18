@@ -50,7 +50,8 @@ export default async function DashboardPage() {
     prisma.job.count({ where: { status: "OPEN" } }),
     prisma.user.count({ where: { role: "RECRUITER" } }),
     prisma.user.findMany({
-      where: { role: "RECRUITER", candidates: { some: { createdAt: { gte: thirtyDaysAgo } } } }
+      where: { role: "RECRUITER", candidates: { some: { createdAt: { gte: thirtyDaysAgo } } } },
+      select: { id: true }
     }),
     prisma.application.count({ where: { status: { in: ["L1_SCHEDULED", "L2_SCHEDULED", "FINAL_ROUND_SCHEDULED"] }, candidate: { status: "ACTIVE" } } }),
     prisma.company.count(),
@@ -58,9 +59,14 @@ export default async function DashboardPage() {
     prisma.application.findMany({ where: { candidate: { status: "ACTIVE" } }, select: { status: true } }),
     prisma.user.findMany({
       where: { role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
         candidates: {
-          where: { status: "ACTIVE" }, include: { applications: { select: { status: true } } }
+          where: { status: "ACTIVE" },
+          select: { applications: { select: { status: true } } }
         }
       }
     }),

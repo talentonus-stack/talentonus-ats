@@ -6,7 +6,8 @@ import { PasswordResetStatus } from "@prisma/client"
 export async function requestPasswordReset(email: string) {
   try {
     const user = await prisma.user.findFirst({
-      where: { email, role: "RECRUITER" }
+      where: { email, role: "RECRUITER" },
+      select: { id: true }
     })
 
     if (!user) {

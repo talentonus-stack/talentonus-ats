@@ -77,7 +77,7 @@ export async function PATCH(
         where: { id },
         include: {
           job: { include: { company: true } },
-          candidate: { include: { recruiter: true } }
+          candidate: { include: { recruiter: { select: { id: true, commissionPercentage: true } } } }
         }
       })
 
@@ -186,7 +186,7 @@ export async function PATCH(
 
         // Operations Payout Logic
         // Dynamically find the Associate Partner instead of relying on env vars
-        const opsPartner = await tx.user.findFirst({ where: { role: 'ASSOCIATE_PARTNER' } });
+        const opsPartner = await tx.user.findFirst({ where: { role: 'ASSOCIATE_PARTNER' }, select: { id: true } });
 
         if (opsPartner) {
           const isSelfSourced = application.candidate.recruiterId === opsPartner.id;

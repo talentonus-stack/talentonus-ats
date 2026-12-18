@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
 import CandidateUpdateRequestsClient from "./CandidateUpdateRequestsClient"
 import ApplicationStatusBadge from "@/components/ApplicationStatusBadge"
@@ -28,7 +29,7 @@ export default async function CandidateDetailsPage({ params }: { params: Promise
   const candidate = await prisma.candidate.findUnique({
     where: { id },
     include: {
-      recruiter: true,
+      recruiter: { select: SAFE_USER_SUMMARY_SELECT },
       applications: {
         include: { job: true },
         orderBy: { createdAt: "desc" }

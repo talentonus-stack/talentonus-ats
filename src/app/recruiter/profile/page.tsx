@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_PROFILE_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
 import { timeAgo } from "@/lib/dateUtils"
 import ProfileClientView from "./ProfileClientView"
@@ -15,7 +16,8 @@ export default async function RecruiterProfilePage() {
 
   const recruiter = await prisma.user.findUnique({
     where: { id: recruiterId },
-    include: {
+    select: {
+      ...SAFE_USER_PROFILE_SELECT,
       placements: {
         include: {
           candidate: true,

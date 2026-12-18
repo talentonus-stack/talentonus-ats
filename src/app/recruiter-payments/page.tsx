@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
 import { Wallet } from "lucide-react"
 import RecruiterPaymentsClient from "./RecruiterPaymentsClient"
@@ -23,7 +24,7 @@ export default async function RecruiterPaymentsPage() {
       candidate: true,
       company: true,
       job: true,
-      recruiter: true,
+      recruiter: { select: SAFE_USER_SUMMARY_SELECT },
       application: true
     },
     orderBy: { createdAt: "desc" }
@@ -40,7 +41,7 @@ export default async function RecruiterPaymentsPage() {
 
   const operationsPayouts = await prisma.operationsPayout.findMany({
     include: {
-      associatePartner: true,
+      associatePartner: { select: SAFE_USER_SUMMARY_SELECT },
       placement: {
         include: {
           application: true

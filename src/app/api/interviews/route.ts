@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
         application: true,
         candidate: true,
         job: { include: { company: true } },
-        recruiter: true,
+        recruiter: { select: SAFE_USER_SUMMARY_SELECT },
       },
       orderBy: { createdAt: "desc" },
     });

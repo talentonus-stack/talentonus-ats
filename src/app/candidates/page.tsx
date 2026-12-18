@@ -2,6 +2,7 @@ import React from "react"
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import Link from "next/link"
 import { authOptions } from "@/lib/auth"
 import CandidateActions from "./CandidateActions"
@@ -14,7 +15,7 @@ import ApplicationStatusBadge from "@/components/ApplicationStatusBadge"
 export default async function CandidatesPage({
   searchParams,
 }: {
-  searchParams: { [key: string]: string | string[] | undefined }
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const formatSalary = (salary: string | null) => {
     if (!salary) return "N/A"
@@ -149,7 +150,7 @@ export default async function CandidatesPage({
         take,
         skip: skipAttempt,
         include: {
-          recruiter: true,
+          recruiter: { select: SAFE_USER_SUMMARY_SELECT },
           applications: {
             include: { job: true },
             orderBy: { createdAt: "desc" },
@@ -174,7 +175,7 @@ export default async function CandidatesPage({
           take,
           skip: actualSkip,
           include: {
-            recruiter: true,
+            recruiter: { select: SAFE_USER_SUMMARY_SELECT },
             applications: {
               include: { job: true },
               orderBy: { createdAt: "desc" },

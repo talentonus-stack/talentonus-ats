@@ -22,7 +22,8 @@ export default async function RecruiterDashboardPage() {
 
 
   const recruiter = await prisma.user.findUnique({
-    where: { id: recruiterId }
+    where: { id: recruiterId },
+    select: { id: true }
   });
 
   // 1. Fetch raw data to calculate everything efficiently

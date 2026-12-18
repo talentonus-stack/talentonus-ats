@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_PROFILE_SELECT } from "@/lib/userSelects"
 import bcrypt from "bcryptjs"
 
 export const dynamic = "force-dynamic"
@@ -31,7 +32,7 @@ export async function PUT(request: Request) {
 
     // Check email uniqueness if email is changed
     if (email !== user.email) {
-      const existingEmail = await prisma.user.findUnique({ where: { email } })
+      const existingEmail = await prisma.user.findUnique({ where: { email }, select: { id: true } })
       if (existingEmail) {
         return NextResponse.json({ error: "Email is already in use by another account" }, { status: 400 })
       }
@@ -49,7 +50,7 @@ export async function PUT(request: Request) {
     if (mobile !== undefined) {
       // Check mobile uniqueness if mobile is changed and provided
       if (mobile && mobile !== user.mobile) {
-        const existingMobile = await prisma.user.findUnique({ where: { mobile } })
+        const existingMobile = await prisma.user.findUnique({ where: { mobile }, select: { id: true } })
         if (existingMobile) {
           return NextResponse.json({ error: "Mobile number is already in use by another account" }, { status: 400 })
         }
@@ -77,12 +78,11 @@ export async function PUT(request: Request) {
 
     const updatedUser = await prisma.user.update({
       where: { id: userId },
-      data: updateData
+      data: updateData,
+      select: SAFE_USER_PROFILE_SELECT
     })
 
-    // Do not return hashed password to client
-    const { password, ...safeUser } = updatedUser
-    return NextResponse.json(safeUser)
+    return NextResponse.json(updatedUser)
   } catch (error: any) {
     console.error("Settings Update Error:", error)
     return NextResponse.json(

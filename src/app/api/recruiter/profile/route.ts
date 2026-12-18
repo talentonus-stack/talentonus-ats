@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_PROFILE_SELECT } from "@/lib/userSelects"
 
 export async function PUT(req: Request) {
   try {
@@ -22,7 +23,8 @@ export async function PUT(req: Request) {
 
     const updatedUser = await prisma.user.update({
       where: { id: recruiterId },
-      data: updateData
+      data: updateData,
+      select: SAFE_USER_PROFILE_SELECT
     })
 
     return NextResponse.json(updatedUser)

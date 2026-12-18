@@ -7,6 +7,7 @@ import { timeAgo } from "@/lib/dateUtils"
 import Link from "next/link"
 import PageHeader from "@/components/PageHeader"
 import { LayoutDashboard } from "lucide-react"
+import AdminDashboardView from "./_components/AdminDashboardView"
 
 export const dynamic = "force-dynamic"
 
@@ -180,6 +181,21 @@ export default async function DashboardPage() {
   recruiterStats.sort((a, b) => b.submitted - a.submitted)
   const topRecruiters = recruiterStats.slice(0, 5)
   const maxSubmitted = topRecruiters.length > 0 && topRecruiters[0].submitted > 0 ? topRecruiters[0].submitted : 1
+
+  if (role === "ADMIN") {
+    return (
+      <AdminDashboardView
+        firstName={firstName}
+        row1Stats={row1Stats}
+        row2Stats={row2Stats}
+        funnelStages={funnelStages}
+        topRecruiters={topRecruiters}
+        maxSubmitted={maxSubmitted}
+        recentApplications={recentApplications}
+        recentCandidates={recentCandidates}
+      />
+    )
+  }
 
   return (
     <div className="animate-fade-in max-w-7xl mx-auto space-y-8 pb-10">

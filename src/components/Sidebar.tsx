@@ -62,17 +62,17 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
         <div className="flex flex-col items-center justify-center w-full h-full">
           {isAdmin ? (
             <>
-              <div className="flex h-[68px] w-full max-w-[216px] items-center justify-center overflow-hidden rounded-xl bg-white px-2 shadow-sm">
+              <div className="flex h-[88px] w-full max-w-[176px] items-center justify-center rounded-xl bg-white px-2 shadow-sm">
                 <Image
                   src="/admin/talentonus-logo.png"
                   alt="Talentonus Logo"
                   width={1024}
                   height={576}
-                  className="h-auto w-full object-contain"
+                  className="h-full w-auto max-w-full object-contain"
                   priority
                 />
               </div>
-              <span className="mt-2.5 text-[10px] font-medium text-accent uppercase tracking-[0.2em] shadow-accent">
+              <span className="mt-2 text-[10px] font-medium text-accent uppercase tracking-[0.2em] shadow-accent">
                 ATS Admin
               </span>
             </>

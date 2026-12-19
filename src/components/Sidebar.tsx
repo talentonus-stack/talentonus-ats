@@ -54,25 +54,26 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
   const navigation = role === "RECRUITER" ? recruiterNavigation : (role === "ASSOCIATE_PARTNER" ? associatePartnerNavigation : adminNavigation)
 
   return (
-    <div className={`flex h-screen w-64 flex-col border-r border-border relative overflow-hidden ${isAdmin ? "bg-[#0D0D0D] text-white" : "bg-primary text-light"}`}>
+    <div className={`flex h-screen w-64 flex-col border-r border-border relative overflow-hidden ${isAdmin ? "bg-[#0D0D0D] text-[#F5F5F5]" : "bg-primary text-light"}`}>
       {/* Subtle top glow */}
       <div className={`absolute top-0 left-0 right-0 h-32 opacity-5 blur-[80px] pointer-events-none ${isAdmin ? "bg-[#D91035]" : "bg-accent"}`}></div>
 
-      <div className={`flex h-36 items-center justify-center border-b border-border px-4 py-4 relative z-10 ${isAdmin ? "bg-[#F5F5F5]" : ""}`}>
+      <div className="flex h-36 items-center justify-center border-b border-border px-4 py-4 relative z-10">
         <div className="flex flex-col items-center justify-center w-full h-full">
           {isAdmin ? (
             <>
-              <div className="flex h-[88px] w-full max-w-[176px] items-center justify-center rounded-xl bg-[#F5F5F5] px-2">
+              <div className="flex h-[88px] w-full max-w-[176px] items-center justify-center px-2">
                 <Image
                   src="/admin/talentonus-logo.png"
                   alt="Talentonus Logo"
                   width={1024}
                   height={576}
                   className="h-full w-auto max-w-full object-contain"
+                  style={{ filter: "brightness(0) invert(0.9608)" }}
                   priority
                 />
               </div>
-              <span className="mt-2 text-[10px] font-medium text-[#0D0D0D] uppercase tracking-[0.2em]">
+              <span className="mt-2 text-[10px] font-medium text-[#F5F5F5] uppercase tracking-[0.2em]">
                 ATS Admin
               </span>
             </>
@@ -99,15 +100,15 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
           const isActive = pathname === item.href || (item.href !== "/" && item.href !== "/recruiter" && pathname?.startsWith(item.href))
           const linkStateClass = isAdmin
             ? isActive
-              ? "bg-[#D91035] text-white shadow-sm scale-[1.02]"
-              : "text-white hover:bg-primary-lighter hover:text-white"
+              ? "bg-[#D91035] text-[#F5F5F5] shadow-sm scale-[1.02]"
+              : "text-[#F5F5F5] hover:bg-primary-lighter hover:text-[#F5F5F5]"
             : isActive
               ? "bg-accent text-primary shadow-[0_0_15px_rgba(170,255,0,0.3)] scale-[1.02]"
               : "text-muted hover:bg-primary-lighter hover:text-light"
           const iconStateClass = isAdmin
             ? isActive
-              ? "text-white"
-              : "text-white/75 group-hover:text-[#D91035]"
+              ? "text-[#F5F5F5]"
+              : "text-[#F5F5F5] group-hover:text-[#D91035]"
             : isActive
               ? "text-primary"
               : "text-muted group-hover:text-light"
@@ -165,12 +166,12 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
         <button
           onClick={() => signOut({ callbackUrl: ["RECRUITER", "ASSOCIATE_PARTNER"].includes(role) ? '/recruiter-login' : '/login' })}
           className={`group flex w-full items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
-            isAdmin ? "text-white hover:bg-primary-lighter hover:text-white" : "text-muted hover:bg-primary-lighter hover:text-light"
+            isAdmin ? "text-[#F5F5F5] hover:bg-primary-lighter hover:text-[#F5F5F5]" : "text-muted hover:bg-primary-lighter hover:text-light"
           }`}
         >
           <LogOut
             className={`mr-3 h-5 w-5 flex-shrink-0 transition-colors ${
-              isAdmin ? "text-white/75 group-hover:text-[#D91035]" : "text-muted group-hover:text-light"
+              isAdmin ? "text-[#F5F5F5] group-hover:text-[#D91035]" : "text-muted group-hover:text-light"
             }`}
           />
           Logout

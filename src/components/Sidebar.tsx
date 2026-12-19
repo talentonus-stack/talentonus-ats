@@ -62,7 +62,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
         <div className="flex flex-col items-center justify-center w-full h-full">
           {isAdmin ? (
             <>
-              <div className="flex h-[88px] w-full max-w-[176px] items-center justify-center px-2">
+              <div className="flex h-[104px] w-full max-w-[208px] shrink-0 items-center justify-center px-2">
                 <Image
                   src="/admin/talentonus-logo.png"
                   alt="Talentonus Logo"

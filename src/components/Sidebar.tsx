@@ -58,11 +58,11 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
       {/* Subtle top glow */}
       <div className={`absolute top-0 left-0 right-0 h-32 opacity-5 blur-[80px] pointer-events-none ${isAdmin ? "bg-[#D91035]" : "bg-accent"}`}></div>
 
-      <div className="flex h-36 items-center justify-center border-b border-border px-4 py-4 relative z-10">
+      <div className={`flex h-36 items-center justify-center border-b border-border px-4 py-4 relative z-10 ${isAdmin ? "bg-[#F5F5F5]" : ""}`}>
         <div className="flex flex-col items-center justify-center w-full h-full">
           {isAdmin ? (
             <>
-              <div className="flex h-[88px] w-full max-w-[176px] items-center justify-center rounded-xl bg-white px-2 shadow-sm">
+              <div className="flex h-[88px] w-full max-w-[176px] items-center justify-center rounded-xl bg-[#F5F5F5] px-2">
                 <Image
                   src="/admin/talentonus-logo.png"
                   alt="Talentonus Logo"
@@ -72,7 +72,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
                   priority
                 />
               </div>
-              <span className="mt-2 text-[10px] font-medium text-[#D91035] uppercase tracking-[0.2em]">
+              <span className="mt-2 text-[10px] font-medium text-[#0D0D0D] uppercase tracking-[0.2em]">
                 ATS Admin
               </span>
             </>

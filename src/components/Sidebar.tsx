@@ -54,9 +54,9 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
   const navigation = role === "RECRUITER" ? recruiterNavigation : (role === "ASSOCIATE_PARTNER" ? associatePartnerNavigation : adminNavigation)
 
   return (
-    <div className="flex h-screen w-64 flex-col border-r border-border bg-primary text-light relative overflow-hidden">
+    <div className={`flex h-screen w-64 flex-col border-r border-border relative overflow-hidden ${isAdmin ? "bg-[#0D0D0D] text-white" : "bg-primary text-light"}`}>
       {/* Subtle top glow */}
-      <div className="absolute top-0 left-0 right-0 h-32 bg-accent opacity-5 blur-[80px] pointer-events-none"></div>
+      <div className={`absolute top-0 left-0 right-0 h-32 opacity-5 blur-[80px] pointer-events-none ${isAdmin ? "bg-[#D91035]" : "bg-accent"}`}></div>
 
       <div className="flex h-36 items-center justify-center border-b border-border px-4 py-4 relative z-10">
         <div className="flex flex-col items-center justify-center w-full h-full">
@@ -72,7 +72,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
                   priority
                 />
               </div>
-              <span className="mt-2 text-[10px] font-medium text-accent uppercase tracking-[0.2em] shadow-accent">
+              <span className="mt-2 text-[10px] font-medium text-[#D91035] uppercase tracking-[0.2em]">
                 ATS Admin
               </span>
             </>
@@ -97,20 +97,29 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
       <nav className="flex-1 space-y-2 px-4 py-6 overflow-y-auto relative z-10 custom-scrollbar pb-24">
         {navigation.map((item) => {
           const isActive = pathname === item.href || (item.href !== "/" && item.href !== "/recruiter" && pathname?.startsWith(item.href))
+          const linkStateClass = isAdmin
+            ? isActive
+              ? "bg-[#D91035] text-white shadow-sm scale-[1.02]"
+              : "text-white hover:bg-primary-lighter hover:text-white"
+            : isActive
+              ? "bg-accent text-primary shadow-[0_0_15px_rgba(170,255,0,0.3)] scale-[1.02]"
+              : "text-muted hover:bg-primary-lighter hover:text-light"
+          const iconStateClass = isAdmin
+            ? isActive
+              ? "text-white"
+              : "text-white/75 group-hover:text-[#D91035]"
+            : isActive
+              ? "text-primary"
+              : "text-muted group-hover:text-light"
+
           return (
             <Link
               key={item.name}
               href={item.href}
-              className={`group flex items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
-                isActive
-                  ? "bg-accent text-primary shadow-[0_0_15px_rgba(170,255,0,0.3)] scale-[1.02]"
-                  : "text-muted hover:bg-primary-lighter hover:text-light"
-              }`}
+              className={`group flex items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${linkStateClass}`}
             >
               <item.icon
-                className={`mr-3 h-5 w-5 flex-shrink-0 transition-colors duration-200 ${
-                  isActive ? "text-primary" : "text-muted group-hover:text-light"
-                }`}
+                className={`mr-3 h-5 w-5 flex-shrink-0 transition-colors duration-200 ${iconStateClass}`}
                 aria-hidden="true"
               />
               {item.name}
@@ -152,12 +161,18 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
         )}
       </nav>
 
-      <div className="border-t border-border p-4 relative z-10 bg-primary">
+      <div className={`border-t border-border p-4 relative z-10 ${isAdmin ? "bg-[#0D0D0D]" : "bg-primary"}`}>
         <button
           onClick={() => signOut({ callbackUrl: ["RECRUITER", "ASSOCIATE_PARTNER"].includes(role) ? '/recruiter-login' : '/login' })}
-          className="group flex w-full items-center rounded-xl px-3 py-3 text-sm font-medium text-muted hover:bg-primary-lighter hover:text-light transition-all duration-200"
+          className={`group flex w-full items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
+            isAdmin ? "text-white hover:bg-primary-lighter hover:text-white" : "text-muted hover:bg-primary-lighter hover:text-light"
+          }`}
         >
-          <LogOut className="mr-3 h-5 w-5 flex-shrink-0 text-muted group-hover:text-light transition-colors" />
+          <LogOut
+            className={`mr-3 h-5 w-5 flex-shrink-0 transition-colors ${
+              isAdmin ? "text-white/75 group-hover:text-[#D91035]" : "text-muted group-hover:text-light"
+            }`}
+          />
           Logout
         </button>
       </div>

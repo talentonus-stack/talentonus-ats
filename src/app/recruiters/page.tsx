@@ -16,6 +16,7 @@ export default async function RecruitersPage() {
   if (!session || !["ADMIN", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
     redirect("/login")
   }
+  const isAdmin = (session.user as any).role === "ADMIN"
 
   let recruiters: any[] = []
   try {
@@ -44,7 +45,7 @@ export default async function RecruitersPage() {
         action={
           <Link
             href="/recruiters/new"
-            className="inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]"
+            className={`inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors ${isAdmin ? '' : 'shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]'}`}
           >
             Add Recruiter
           </Link>
@@ -70,7 +71,15 @@ export default async function RecruitersPage() {
                 <td className="whitespace-nowrap px-6 py-4 text-sm text-muted">{r.mobile || 'N/A'}</td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm text-muted">{r.location || 'N/A'}</td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm">
-                  <span className={`inline-flex rounded-full px-2 text-xs font-semibold leading-5 ${r.status === 'ACTIVE' ? 'bg-accent/10 text-accent border-accent/20' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+                  <span className={`inline-flex rounded-full px-2 text-xs font-semibold leading-5 ${
+                    isAdmin
+                      ? r.status === 'ACTIVE'
+                        ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border border-[#0D0D0D]/20'
+                        : 'bg-[#D91035]/10 text-[#D91035] border border-[#D91035]/25'
+                      : r.status === 'ACTIVE'
+                        ? 'bg-accent/10 text-accent border-accent/20'
+                        : 'bg-red-900/20 text-red-400 border-red-800/30'
+                  }`}>
                     {r.status}
                   </span>
                 </td>
@@ -81,7 +90,7 @@ export default async function RecruitersPage() {
                   <Link href={`/recruiters/${r.id}/edit`} className="hover:text-accent transition-colors" title="Edit Recruiter">
                     <Pencil className="w-4 h-4" />
                   </Link>
-                  <DisableButton id={r.id} status={r.status} />
+                  <DisableButton id={r.id} status={r.status} isAdmin={isAdmin} />
                 </td>
               </tr>
             ))}

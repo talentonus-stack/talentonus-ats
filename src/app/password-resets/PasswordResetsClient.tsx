@@ -103,7 +103,7 @@ export default function PasswordResetsClient({ initialRequests }: { initialReque
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm text-light">{formatCreatedDate(r.createdAt)}</td>
                 <td className="whitespace-nowrap px-6 py-4">
-                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${r.status === PasswordResetStatus.COMPLETED ? 'bg-green-900/20 text-green-400 border-green-800/30' : 'bg-yellow-900/20 text-yellow-400 border-yellow-800/30'}`}>
+                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${r.status === PasswordResetStatus.COMPLETED ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20' : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'}`}>
                     {r.status}
                   </span>
                 </td>
@@ -142,7 +142,7 @@ export default function PasswordResetsClient({ initialRequests }: { initialReque
               <p className="text-xs text-muted mt-1">For {selectedRequest.user.email}</p>
             </div>
             <div className="px-6 py-6 overflow-y-auto flex-1">
-              {error && <div className="mb-4 p-3 rounded-lg bg-red-900/30 border border-red-800 text-red-400 text-sm text-center">{error}</div>}
+              {error && <div className="mb-4 p-3 rounded-lg bg-[#D91035]/10 border border-[#D91035]/30 text-[#D91035] text-sm text-center">{error}</div>}
               <form id="reset-form" onSubmit={handleResetSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-muted uppercase tracking-wider mb-2">New Password</label>

@@ -86,7 +86,7 @@ function FiltersInner({ jobs, recruiters }: { jobs: JobOption[], recruiters: Rec
             placeholder="Search by name..."
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="block w-full rounded-lg border-0 py-2.5 px-3.5 text-light bg-primary shadow-sm ring-1 ring-inset ring-border placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-accent sm:text-sm sm:leading-6"
+            className="block w-full rounded-lg border-0 py-2.5 px-3.5 text-light bg-primary shadow-sm ring-1 ring-inset ring-border placeholder:text-muted focus:ring-2 focus:ring-inset focus:ring-accent sm:text-sm sm:leading-6"
           />
         </div>
 

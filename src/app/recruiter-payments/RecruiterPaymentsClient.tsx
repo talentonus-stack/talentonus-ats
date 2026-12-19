@@ -100,9 +100,17 @@ export default function RecruiterPaymentsClient({ placements, operationsPayouts,
                 {isAdmin && (
                   <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-accent font-bold">₹{p.placementValue.toLocaleString('en-IN')}</td>
                 )}
-                <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-yellow-400 font-bold">₹{p.recruiterShare.toLocaleString('en-IN')}</td>
+                <td className={`whitespace-nowrap px-6 py-4 text-right text-sm font-bold ${isAdmin ? 'text-[#0D0D0D]' : 'text-yellow-400'}`}>₹{p.recruiterShare.toLocaleString('en-IN')}</td>
                 <td className="whitespace-nowrap px-6 py-4 text-center">
-                  <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border ${p.recruiterPaymentStatus === 'PAID' ? 'bg-green-900/20 text-green-400 border-green-800/30' : 'bg-orange-900/20 text-orange-400 border-orange-800/30'}`}>
+                  <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border ${
+                    isAdmin
+                      ? p.recruiterPaymentStatus === 'PAID'
+                        ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                        : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                      : p.recruiterPaymentStatus === 'PAID'
+                        ? 'bg-green-900/20 text-green-400 border-green-800/30'
+                        : 'bg-orange-900/20 text-orange-400 border-orange-800/30'
+                  }`}>
                     {p.recruiterPaymentStatus}
                   </span>
                 </td>
@@ -157,9 +165,17 @@ export default function RecruiterPaymentsClient({ placements, operationsPayouts,
                   <div className="text-sm font-bold text-light">{op.candidateName}</div>
                   <div className="text-xs text-muted mt-1">{op.companyName}</div>
                 </td>
-                <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-yellow-400 font-bold">₹{op.amount.toLocaleString('en-IN')}</td>
+                <td className={`whitespace-nowrap px-6 py-4 text-right text-sm font-bold ${isAdmin ? 'text-[#0D0D0D]' : 'text-yellow-400'}`}>₹{op.amount.toLocaleString('en-IN')}</td>
                 <td className="whitespace-nowrap px-6 py-4 text-center">
-                  <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border ${op.status === 'PAID' ? 'bg-green-900/20 text-green-400 border-green-800/30' : 'bg-orange-900/20 text-orange-400 border-orange-800/30'}`}>
+                  <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border ${
+                    isAdmin
+                      ? op.status === 'PAID'
+                        ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                        : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                      : op.status === 'PAID'
+                        ? 'bg-green-900/20 text-green-400 border-green-800/30'
+                        : 'bg-orange-900/20 text-orange-400 border-orange-800/30'
+                  }`}>
                     {op.status}
                   </span>
                 </td>
@@ -197,7 +213,7 @@ export default function RecruiterPaymentsClient({ placements, operationsPayouts,
     {/* Validation Modal */}
     {validationModal && (
       <div className="fixed inset-0 z-50 flex items-start justify-center pt-12 p-4 bg-black/50" style={{ backdropFilter: 'blur(4px)' }}>
-        <div className="bg-primary border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col">
+        <div className={`${isAdmin ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col`}>
           <div className="p-6 border-b border-border shrink-0">
             <h3 className="text-xl font-bold text-light">Candidate Join Confirmation Required</h3>
           </div>
@@ -206,11 +222,11 @@ export default function RecruiterPaymentsClient({ placements, operationsPayouts,
               Please confirm that <span className="font-bold text-light">"{validationModal.candidate.firstName} {validationModal.candidate.lastName}"</span> has joined <span className="font-bold text-light">"{validationModal.company.name}"</span> before releasing the recruiter payout.
             </p>
           </div>
-          <div className="p-6 border-t border-border bg-primary-lighter flex justify-end gap-3 shrink-0 rounded-b-xl">
+          <div className={`p-6 border-t border-border ${isAdmin ? 'bg-[#F5F5F5]' : 'bg-primary-lighter'} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
             <button
               type="button"
               onClick={() => setValidationModal(null)}
-              className="px-4 py-2 border border-border rounded-md text-sm font-medium text-light bg-primary hover:bg-border transition-colors"
+              className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors ${isAdmin ? 'bg-[#FFFFFF] hover:bg-[#F5F5F5]' : 'bg-primary hover:bg-border'}`}
             >
               Cancel
             </button>

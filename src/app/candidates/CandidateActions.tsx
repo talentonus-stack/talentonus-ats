@@ -31,7 +31,7 @@ export default function CandidateActions({ candidate, isAdmin }: { candidate: an
           </Link>
           <button
             onClick={handleDelete}
-            className="hover:text-red-400 transition-colors"
+            className="hover:text-[#D91035] transition-colors"
             title="Delete Candidate"
           >
             <Trash2 className="w-4 h-4" />

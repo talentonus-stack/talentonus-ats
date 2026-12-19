@@ -26,5 +26,5 @@ export default async function InterviewsPage() {
     console.error("Failed to load interviews", e)
   }
 
-  return <AdminInterviewsClient initialInterviews={interviews} />
+  return <AdminInterviewsClient initialInterviews={interviews} isAdmin={(session.user as any).role === "ADMIN"} />
 }

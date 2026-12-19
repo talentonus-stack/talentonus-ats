@@ -4,6 +4,7 @@ import { useState } from "react"
 import Sidebar from "@/components/Sidebar"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
+import NextTopLoader from "nextjs-toploader"
 import RecruiterNotifications from "@/components/RecruiterNotifications"
 import SupportWidget from "@/components/SupportWidget"
 
@@ -14,19 +15,30 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   const isAuthPage = pathname === "/login" || pathname === "/recruiter-login"
 
   const role = (session?.user as any)?.role
+  const isAdmin = role === "ADMIN"
+  const loaderColor = isAdmin ? "#D91035" : "#AAFF00"
 
   if (isAuthPage) {
-    return <main className="flex-1 overflow-y-auto">{children}</main>
+    return (
+      <>
+        <NextTopLoader color="#AAFF00" showSpinner={true} shadow="0 0 10px #AAFF00,0 0 5px #AAFF00" />
+        <main className="flex-1 overflow-y-auto">{children}</main>
+      </>
+    )
   }
 
   return (
     <>
+      <NextTopLoader color={loaderColor} showSpinner={true} shadow={`0 0 10px ${loaderColor},0 0 5px ${loaderColor}`} />
       <Sidebar onSupportClick={() => setShowSupport(true)} />
-      <main className="flex-1 overflow-y-auto p-8 relative">
+      <main
+        data-portal={isAdmin ? "admin" : undefined}
+        className={`flex-1 overflow-y-auto p-8 relative ${isAdmin ? "bg-[#F5F5F5] text-[#0D0D0D]" : ""}`}
+      >
         {/* Recruiter Notifications Injection */}
         {["ADMIN", "RECRUITER", "ASSOCIATE_PARTNER"].includes(role) && (
           <div className="absolute top-8 right-8 z-50">
-            <RecruiterNotifications />
+            <RecruiterNotifications isAdmin={isAdmin} />
           </div>
         )}
         {children}

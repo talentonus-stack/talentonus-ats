@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { MoreHorizontal, Calendar } from "lucide-react"
 import PageHeader from "@/components/PageHeader"
 
-export default function AdminInterviewsClient({ initialInterviews }: { initialInterviews: any[] }) {
+export default function AdminInterviewsClient({ initialInterviews, isAdmin }: { initialInterviews: any[], isAdmin?: boolean }) {
   const [interviews, setInterviews] = useState(initialInterviews)
   const [toastMessage, setToastMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null)
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null)
@@ -123,9 +123,13 @@ export default function AdminInterviewsClient({ initialInterviews }: { initialIn
     <div className="animate-fade-in max-w-7xl mx-auto text-light">
       {toastMessage && (
         <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-xl shadow-2xl border font-bold text-sm transition-all animate-fade-in ${
-          toastMessage.type === 'success'
-            ? 'bg-green-900/20 text-green-400 border-green-500/50'
-            : 'bg-red-900/20 text-red-400 border-red-500/50'
+          isAdmin
+            ? toastMessage.type === 'success'
+              ? 'bg-[#FFFFFF] text-[#0D0D0D] border-[#0D0D0D]/20'
+              : 'bg-[#FFFFFF] text-[#D91035] border-[#D91035]/40'
+            : toastMessage.type === 'success'
+              ? 'bg-green-900/20 text-green-400 border-green-500/50'
+              : 'bg-red-900/20 text-red-400 border-red-500/50'
         }`}>
           {toastMessage.text}
         </div>
@@ -138,19 +142,19 @@ export default function AdminInterviewsClient({ initialInterviews }: { initialIn
       />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <div className="bg-primary border border-border p-4 rounded-xl">
+        <div className={`${isAdmin ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border p-4 rounded-xl`}>
           <p className="text-sm text-muted">Today</p>
           <p className="text-2xl font-bold text-light mt-1">{todayCount}</p>
         </div>
-        <div className="bg-primary border border-border p-4 rounded-xl">
+        <div className={`${isAdmin ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border p-4 rounded-xl`}>
           <p className="text-sm text-muted">Upcoming</p>
           <p className="text-2xl font-bold text-light mt-1">{upcomingCount}</p>
         </div>
-        <div className="bg-primary border border-border p-4 rounded-xl">
+        <div className={`${isAdmin ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border p-4 rounded-xl`}>
           <p className="text-sm text-muted">Completed</p>
           <p className="text-2xl font-bold text-light mt-1">{completedCount}</p>
         </div>
-        <div className="bg-primary border border-border p-4 rounded-xl">
+        <div className={`${isAdmin ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border p-4 rounded-xl`}>
           <p className="text-sm text-muted">Cancelled</p>
           <p className="text-2xl font-bold text-light mt-1">{cancelledCount}</p>
         </div>
@@ -184,10 +188,17 @@ export default function AdminInterviewsClient({ initialInterviews }: { initialIn
                   </td>
                   <td className="px-4 py-4">
                     <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase leading-tight border truncate
-                      ${interview.status === 'SCHEDULED' ? 'bg-blue-900/20 text-blue-400 border-blue-500/20' : ''}
-                      ${interview.status === 'COMPLETED' ? 'bg-green-900/20 text-green-400 border-green-500/20' : ''}
-                      ${interview.status === 'CANCELLED' ? 'bg-red-900/20 text-red-400 border-red-500/20' : ''}
-                      ${interview.status === 'NO_SHOW' ? 'bg-orange-900/20 text-orange-400 border-orange-500/20' : ''}
+                      ${isAdmin ? (
+                        interview.status === 'SCHEDULED' ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20' :
+                        interview.status === 'COMPLETED' ? 'bg-[#0D0D0D] text-[#FFFFFF] border-[#0D0D0D]' :
+                        interview.status === 'CANCELLED' ? 'bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15' :
+                        interview.status === 'NO_SHOW' ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25' : ''
+                      ) : (
+                        interview.status === 'SCHEDULED' ? 'bg-blue-900/20 text-blue-400 border-blue-500/20' :
+                        interview.status === 'COMPLETED' ? 'bg-green-900/20 text-green-400 border-green-500/20' :
+                        interview.status === 'CANCELLED' ? 'bg-red-900/20 text-red-400 border-red-500/20' :
+                        interview.status === 'NO_SHOW' ? 'bg-orange-900/20 text-orange-400 border-orange-500/20' : ''
+                      )}
                     `}>
                       {interview.status.replace('_', ' ')}
                     </span>
@@ -204,9 +215,9 @@ export default function AdminInterviewsClient({ initialInterviews }: { initialIn
                         <div className="py-1" role="menu">
                           {interview.status === 'SCHEDULED' && (
                             <>
-                              <button onClick={() => { handleStatusChange(interview.id, 'COMPLETED'); setOpenDropdownId(null); }} className="w-full text-left px-4 py-2 text-sm text-green-400 hover:bg-primary-lighter transition-colors">Mark Completed</button>
-                              <button onClick={() => { handleStatusChange(interview.id, 'CANCELLED'); setOpenDropdownId(null); }} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-primary-lighter transition-colors">Mark Cancelled</button>
-                              <button onClick={() => { handleStatusChange(interview.id, 'NO_SHOW'); setOpenDropdownId(null); }} className="w-full text-left px-4 py-2 text-sm text-orange-400 hover:bg-primary-lighter transition-colors">Mark No Show</button>
+                              <button onClick={() => { handleStatusChange(interview.id, 'COMPLETED'); setOpenDropdownId(null); }} className={`w-full text-left px-4 py-2 text-sm hover:bg-primary-lighter transition-colors ${isAdmin ? 'text-[#0D0D0D] font-medium' : 'text-green-400'}`}>Mark Completed</button>
+                              <button onClick={() => { handleStatusChange(interview.id, 'CANCELLED'); setOpenDropdownId(null); }} className={`w-full text-left px-4 py-2 text-sm hover:bg-primary-lighter transition-colors ${isAdmin ? 'text-[#676767]' : 'text-red-400'}`}>Mark Cancelled</button>
+                              <button onClick={() => { handleStatusChange(interview.id, 'NO_SHOW'); setOpenDropdownId(null); }} className={`w-full text-left px-4 py-2 text-sm hover:bg-primary-lighter transition-colors ${isAdmin ? 'text-[#D91035]' : 'text-orange-400'}`}>Mark No Show</button>
                             </>
                           )}
                           {(interview.status === 'NO_SHOW' || interview.status === 'CANCELLED') && (
@@ -233,7 +244,7 @@ export default function AdminInterviewsClient({ initialInterviews }: { initialIn
 
       {rescheduleModalState.show && rescheduleModalState.interview && (
           <div className="fixed inset-0 z-50 flex items-start justify-center pt-12 p-4 bg-black/50" style={{ backdropFilter: 'blur(4px)' }}>
-            <div className="bg-primary border border-border rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[calc(100vh-96px)]">
+            <div className={`${isAdmin ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[calc(100vh-96px)]`}>
               <div className="p-6 border-b border-border shrink-0">
                 <h3 className="text-xl font-bold text-light">Reschedule Interview</h3>
                 <p className="text-sm text-accent font-medium mt-2">{rescheduleModalState.interview.candidate.firstName} {rescheduleModalState.interview.candidate.lastName}</p>
@@ -243,7 +254,7 @@ export default function AdminInterviewsClient({ initialInterviews }: { initialIn
                 <form id="reschedule-form" onSubmit={handleRescheduleSubmit} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-light mb-1">Interview Date <span className="text-red-500">*</span></label>
+                      <label className="block text-sm font-medium text-light mb-1">Interview Date <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span></label>
                       <input
                         type="date"
                         required
@@ -253,7 +264,7 @@ export default function AdminInterviewsClient({ initialInterviews }: { initialIn
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-light mb-1">Interview Time <span className="text-red-500">*</span></label>
+                      <label className="block text-sm font-medium text-light mb-1">Interview Time <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span></label>
                       <input
                         type="time"
                         required
@@ -266,7 +277,7 @@ export default function AdminInterviewsClient({ initialInterviews }: { initialIn
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-light mb-1">Interview Mode <span className="text-red-500">*</span></label>
+                      <label className="block text-sm font-medium text-light mb-1">Interview Mode <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span></label>
                       <select
                         required
                         value={rescheduleForm.mode}
@@ -283,7 +294,7 @@ export default function AdminInterviewsClient({ initialInterviews }: { initialIn
                         type="text"
                         disabled
                         value={rescheduleModalState.interview.round.replace('_', ' ')}
-                        className="w-full rounded-md border border-border bg-gray-800 px-3 py-2 text-sm text-muted cursor-not-allowed"
+                        className={`w-full rounded-md border border-border px-3 py-2 text-sm text-muted cursor-not-allowed ${isAdmin ? 'bg-[#F5F5F5]' : 'bg-gray-800'}`}
                       />
                     </div>
                   </div>

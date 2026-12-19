@@ -67,7 +67,15 @@ export default function CompanyListClient({ companies, isAdmin }: { companies: C
                     <Link href={`/companies/${company.id}`} className="block">
                       <div className="text-sm font-bold text-light group-hover:text-accent transition-colors">{company.name}</div>
                       <div className="text-xs text-muted mt-1">{company.website || 'No website'}</div>
-                      <span className={`mt-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${company.status === 'ACTIVE' ? 'bg-accent/10 text-accent border-accent/20' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+                      <span className={`mt-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
+                        isAdmin
+                          ? company.status === 'ACTIVE'
+                            ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                            : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                          : company.status === 'ACTIVE'
+                            ? 'bg-accent/10 text-accent border-accent/20'
+                            : 'bg-red-900/20 text-red-400 border-red-800/30'
+                      }`}>
                         {company.status}
                       </span>
                     </Link>
@@ -88,7 +96,7 @@ export default function CompanyListClient({ companies, isAdmin }: { companies: C
                           </Link>
                           <button
                             onClick={() => confirmDelete(company)}
-                            className="text-muted hover:text-red-500 transition-colors p-1"
+                            className="text-muted hover:text-[#D91035] transition-colors p-1"
                             title="Delete Company"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -119,7 +127,7 @@ export default function CompanyListClient({ companies, isAdmin }: { companies: C
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-4 mb-4 text-red-500">
+            <div className="flex items-center gap-4 mb-4 text-[#D91035]">
               <AlertTriangle className="w-8 h-8" />
               <h2 className="text-xl font-bold text-light">Delete Company</h2>
             </div>
@@ -127,14 +135,14 @@ export default function CompanyListClient({ companies, isAdmin }: { companies: C
             <p className="text-sm text-muted mb-6">
               Are you sure you want to delete <span className="font-bold text-light">{companyToDelete.name}</span>?
               {companyToDelete._count.jobs > 0 && (
-                <span className="block mt-2 text-red-400 font-medium">
+                <span className="block mt-2 text-[#D91035] font-medium">
                   This company has {companyToDelete._count.jobs} associated jobs and cannot be permanently deleted. It will be marked as INACTIVE instead.
                 </span>
               )}
             </p>
 
             {deleteMessage && (
-              <div className="mb-4 p-3 rounded-lg text-sm font-bold bg-primary border border-border text-center text-accent">
+              <div className="mb-4 p-3 rounded-lg text-sm font-bold bg-[#F5F5F5] border border-border text-center text-[#0D0D0D]">
                 {deleteMessage}
               </div>
             )}
@@ -150,7 +158,7 @@ export default function CompanyListClient({ companies, isAdmin }: { companies: C
               <button
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="px-4 py-2 rounded-lg text-sm font-bold bg-red-500/20 text-red-500 border border-red-500/50 hover:bg-red-500 hover:text-white transition-colors disabled:opacity-50"
+                className="px-4 py-2 rounded-lg text-sm font-bold bg-[#D91035] text-[#FFFFFF] hover:bg-[#D91035]/90 transition-colors disabled:opacity-50"
               >
                 {isDeleting ? "Processing..." : "Confirm Delete"}
               </button>

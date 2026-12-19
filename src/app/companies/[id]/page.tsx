@@ -106,7 +106,15 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
                 <ShieldCheck className="w-3 h-3" /> Confidential
               </span>
             )}
-            <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wider uppercase border ${company.status === 'ACTIVE' ? 'bg-accent/10 text-accent border-accent/20' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+            <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wider uppercase border ${
+              isAdmin
+                ? company.status === 'ACTIVE'
+                  ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                  : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                : company.status === 'ACTIVE'
+                  ? 'bg-accent/10 text-accent border-accent/20'
+                  : 'bg-red-900/20 text-red-400 border-red-800/30'
+            }`}>
               {company.status}
             </span>
           </div>
@@ -239,12 +247,12 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
               <div className="mt-6 pt-6 border-t border-border/50">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-orange-400" />
-                    <p className="text-xs font-bold text-orange-400 uppercase tracking-wider">Internal Client Notes</p>
+                    <ShieldAlert className="w-4 h-4 text-[#D91035]" />
+                    <p className="text-xs font-bold text-[#0D0D0D] uppercase tracking-wider">Internal Client Notes</p>
                   </div>
                 </div>
-                <div className="bg-orange-900/10 p-4 rounded-xl border border-orange-500/20 shadow-inner">
-                  <p className="text-sm text-orange-200/90 whitespace-pre-wrap leading-relaxed italic">{company.notes}</p>
+                <div className="bg-[#F5F5F5] p-4 rounded-xl border border-[#D91035]/25">
+                  <p className="text-sm text-[#0D0D0D] whitespace-pre-wrap leading-relaxed italic">{company.notes}</p>
                 </div>
               </div>
            )}
@@ -279,7 +287,15 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
               </div>
               <div>
                 <span className="block text-xs font-medium text-muted uppercase tracking-wider mb-1">Agreement Signed</span>
-                <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${company.clientAgreementSigned ? 'bg-accent/10 text-accent border-accent/20' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+                <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
+                  isAdmin
+                    ? company.clientAgreementSigned
+                      ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                      : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                    : company.clientAgreementSigned
+                      ? 'bg-accent/10 text-accent border-accent/20'
+                      : 'bg-red-900/20 text-red-400 border-red-800/30'
+                }`}>
                   {company.clientAgreementSigned ? 'Yes' : 'No'}
                 </span>
               </div>
@@ -383,7 +399,7 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
               {leaderboard.map((recruiter, idx) => (
                 <tr key={idx} className="group hover:bg-primary/20 transition-colors">
                   <td className="py-3 whitespace-nowrap">
-                    <div className="text-sm font-semibold text-light group-hover:text-white transition-colors">{recruiter.name}</div>
+                    <div className={`text-sm font-semibold text-light transition-colors ${isAdmin ? 'group-hover:text-[#D91035]' : 'group-hover:text-white'}`}>{recruiter.name}</div>
                   </td>
                   <td className="px-2 py-3 text-center whitespace-nowrap text-sm text-light">{recruiter.submitted}</td>
                   <td className="px-2 py-3 text-center whitespace-nowrap text-sm text-light">{recruiter.shortlisted}</td>
@@ -443,7 +459,19 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
                      <td className="whitespace-nowrap px-6 py-4 text-center text-sm font-bold text-accent">{sel}</td>
                      <td className="whitespace-nowrap px-6 py-4 text-center text-sm font-medium text-light">{joined}</td>
                      <td className="whitespace-nowrap px-6 py-4 text-right">
-                       <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border ${job.status === 'OPEN' ? 'bg-accent/10 text-accent border-accent/20' : job.status === 'ON_HOLD' ? 'bg-orange-900/20 text-orange-400 border-orange-800/30' : 'bg-border text-muted border-border'}`}>
+                       <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border ${
+                         isAdmin
+                           ? job.status === 'OPEN'
+                             ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                             : job.status === 'ON_HOLD'
+                               ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                               : 'bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15'
+                           : job.status === 'OPEN'
+                             ? 'bg-accent/10 text-accent border-accent/20'
+                             : job.status === 'ON_HOLD'
+                               ? 'bg-orange-900/20 text-orange-400 border-orange-800/30'
+                               : 'bg-border text-muted border-border'
+                       }`}>
                          {job.status}
                        </span>
                      </td>

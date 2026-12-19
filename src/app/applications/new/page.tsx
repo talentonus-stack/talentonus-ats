@@ -11,6 +11,7 @@ export default async function NewApplicationPage() {
   if (!["ADMIN", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
     redirect("/recruiter")
   }
+  const isAdmin = (session.user as any).role === "ADMIN"
 
   let jobs: any[] = []
   let candidates: any[] = []
@@ -57,7 +58,7 @@ export default async function NewApplicationPage() {
             {candidates.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.firstName} {candidate.lastName}</option>)}
           </select>
         </div>
-        <button type="submit" className="w-full rounded-lg bg-accent px-5 py-3 text-sm font-bold text-primary hover:bg-accent-hover hover:scale-[1.02] transition-all duration-200 shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]">
+        <button type="submit" className={`w-full rounded-lg bg-accent px-5 py-3 text-sm font-bold text-primary hover:bg-accent-hover transition-all duration-200 ${isAdmin ? '' : 'hover:scale-[1.02] shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]'}`}>
           Create Application
         </button>
       </form>

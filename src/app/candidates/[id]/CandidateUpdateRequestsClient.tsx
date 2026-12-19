@@ -23,9 +23,11 @@ interface UpdateRequest {
 export default function CandidateUpdateRequestsClient({
   candidateId,
   requests,
+  isAdmin,
 }: {
   candidateId: string;
   requests: UpdateRequest[];
+  isAdmin?: boolean;
 }) {
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -100,7 +102,7 @@ export default function CandidateUpdateRequestsClient({
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-xs font-semibold text-muted uppercase tracking-wider">Update Request</span>
                     {req.priority === "HIGH" && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-red-900/20 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase text-red-400 border border-red-800/30">
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${isAdmin ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
                         <AlertCircle className="w-3 h-3" /> High
                       </span>
                     )}
@@ -110,11 +112,11 @@ export default function CandidateUpdateRequestsClient({
                       </span>
                     )}
                     {req.status === "OPEN" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-orange-900/20 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase text-orange-400 border border-orange-800/30">
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${isAdmin ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25' : 'bg-orange-900/20 text-orange-400 border-orange-800/30'}`}>
                         <Clock className="w-3 h-3" /> Open
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase text-accent border border-accent/20">
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${isAdmin ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20' : 'bg-accent/10 text-accent border-accent/20'}`}>
                         <CheckCircle className="w-3 h-3" /> Resolved
                       </span>
                     )}
@@ -160,7 +162,7 @@ export default function CandidateUpdateRequestsClient({
             </div>
 
             <form onSubmit={handleSubmit} className="p-6">
-              {error && <div className="mb-4 p-3 bg-red-900/20 border border-red-800 text-red-400 rounded-lg text-sm">{error}</div>}
+              {error && <div className={`mb-4 p-3 border rounded-lg text-sm ${isAdmin ? 'bg-[#D91035]/10 border-[#D91035]/30 text-[#D91035]' : 'bg-red-900/20 border-red-800 text-red-400'}`}>{error}</div>}
 
               <div className="space-y-4">
                 <div>
@@ -200,7 +202,7 @@ export default function CandidateUpdateRequestsClient({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-lg bg-accent text-sm font-bold text-primary hover:bg-accent-hover transition-colors shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)] disabled:opacity-50"
+                  className={`px-5 py-2.5 rounded-lg bg-accent text-sm font-bold text-primary hover:bg-accent-hover transition-colors disabled:opacity-50 ${isAdmin ? '' : 'shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]'}`}
                 >
                   {isSubmitting ? "Sending..." : "Send Request"}
                 </button>

@@ -35,7 +35,15 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
   const renderIndicator = (jobId: string) => {
     const isExpanded = expandedJobId === jobId;
     return (
-      <div className={`absolute bottom-0 left-0 w-full h-[3px] transition-all duration-300 ${isExpanded ? 'bg-accent shadow-[0_-1px_10px_rgba(170,255,0,0.3)]' : 'bg-accent/20 group-hover:bg-accent/70 group-hover:shadow-[0_-1px_8px_rgba(170,255,0,0.2)]'}`} />
+      <div className={`absolute bottom-0 left-0 w-full h-[3px] transition-all duration-300 ${
+        isAdmin
+          ? isExpanded
+            ? 'bg-accent'
+            : 'bg-transparent group-hover:bg-accent/60'
+          : isExpanded
+            ? 'bg-accent shadow-[0_-1px_10px_rgba(170,255,0,0.3)]'
+            : 'bg-accent/20 group-hover:bg-accent/70 group-hover:shadow-[0_-1px_8px_rgba(170,255,0,0.2)]'
+      }`} />
     )
   }
 
@@ -73,9 +81,13 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
     <>
       {toastMessage && (
         <div className={`fixed top-4 right-4 z-[60] px-6 py-3 rounded-xl shadow-2xl border font-bold text-sm transition-all animate-fade-in ${
-          toastMessage.type === 'success'
-            ? 'bg-green-900/20 text-green-400 border-green-500/50'
-            : 'bg-red-900/20 text-red-400 border-red-500/50'
+          isAdmin
+            ? toastMessage.type === 'success'
+              ? 'bg-[#FFFFFF] text-[#0D0D0D] border-[#0D0D0D]/20'
+              : 'bg-[#FFFFFF] text-[#D91035] border-[#D91035]/40'
+            : toastMessage.type === 'success'
+              ? 'bg-green-900/20 text-green-400 border-green-500/50'
+              : 'bg-red-900/20 text-red-400 border-red-500/50'
         }`}>
           {toastMessage.text}
         </div>
@@ -127,13 +139,37 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
                         {renderIndicator(job.id)}
                       </td>
                       <td className="relative whitespace-nowrap px-4 py-4 text-sm">
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border ${job.priority === 'HIGH' ? 'bg-red-900/20 text-red-400 border-red-800/30' : job.priority === 'MEDIUM' ? 'bg-orange-900/20 text-orange-400 border-orange-800/30' : 'bg-accent/10 text-accent border-accent/20'}`}>
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
+                          isAdmin
+                            ? job.priority === 'HIGH'
+                              ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                              : job.priority === 'MEDIUM'
+                                ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                                : 'bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15'
+                            : job.priority === 'HIGH'
+                              ? 'bg-red-900/20 text-red-400 border-red-800/30'
+                              : job.priority === 'MEDIUM'
+                                ? 'bg-orange-900/20 text-orange-400 border-orange-800/30'
+                                : 'bg-accent/10 text-accent border-accent/20'
+                        }`}>
                           {job.priority}
                         </span>
                         {renderIndicator(job.id)}
                       </td>
                       <td className="relative whitespace-nowrap px-4 py-4 text-sm">
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border ${job.status === 'OPEN' ? 'bg-accent/10 text-accent border-accent/20' : job.status === 'ON_HOLD' ? 'bg-orange-900/20 text-orange-400 border-orange-800/30' : 'bg-border text-muted border-border'}`}>
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
+                          isAdmin
+                            ? job.status === 'OPEN'
+                              ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                              : job.status === 'ON_HOLD'
+                                ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                                : 'bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15'
+                            : job.status === 'OPEN'
+                              ? 'bg-accent/10 text-accent border-accent/20'
+                              : job.status === 'ON_HOLD'
+                                ? 'bg-orange-900/20 text-orange-400 border-orange-800/30'
+                                : 'bg-border text-muted border-border'
+                        }`}>
                           {job.status}
                         </span>
                         {renderIndicator(job.id)}
@@ -152,7 +188,7 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
                               <Link href={`/jobs/${job.id}/edit`} className="text-muted hover:text-accent transition-colors" title="Edit Job">
                                 <Edit2 className="w-4 h-4" />
                               </Link>
-                              <button onClick={() => setDeleteModal(job)} className="text-muted hover:text-red-400 transition-colors focus:outline-none" title="Delete Job">
+                              <button onClick={() => setDeleteModal(job)} className="text-muted hover:text-[#D91035] transition-colors focus:outline-none" title="Delete Job">
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             </>
@@ -209,7 +245,7 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
 
       {deleteModal && (
         <div className="fixed inset-0 z-50 flex items-start justify-center pt-12 p-4 bg-black/50" style={{ backdropFilter: 'blur(4px)' }}>
-          <div className="bg-primary border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col">
+          <div className={`${isAdmin ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col`}>
             <div className="p-6 border-b border-border shrink-0">
               <h3 className="text-xl font-bold text-light">Delete Job</h3>
             </div>
@@ -220,12 +256,12 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
                 This action cannot be undone.
               </p>
             </div>
-            <div className="p-6 border-t border-border bg-primary-lighter flex justify-end gap-3 shrink-0 rounded-b-xl">
+            <div className={`p-6 border-t border-border ${isAdmin ? 'bg-[#F5F5F5]' : 'bg-primary-lighter'} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
               <button
                 type="button"
                 onClick={() => setDeleteModal(null)}
                 disabled={isDeleting}
-                className="px-4 py-2 border border-border rounded-md text-sm font-medium text-light bg-primary hover:bg-border transition-colors disabled:opacity-50"
+                className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors disabled:opacity-50 ${isAdmin ? 'bg-[#FFFFFF] hover:bg-[#F5F5F5]' : 'bg-primary hover:bg-border'}`}
               >
                 Cancel
               </button>
@@ -233,7 +269,7 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
                 type="button"
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="px-4 py-2 bg-red-600 text-white rounded-md text-sm font-bold hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+                className={`px-4 py-2 rounded-md text-sm font-bold transition-colors disabled:opacity-50 flex items-center gap-2 ${isAdmin ? 'bg-[#D91035] text-[#FFFFFF] hover:bg-[#D91035]/90' : 'bg-red-600 text-white hover:bg-red-700'}`}
               >
                 {isDeleting ? 'Deleting...' : 'Delete Job'}
               </button>

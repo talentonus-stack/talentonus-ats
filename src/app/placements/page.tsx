@@ -80,11 +80,19 @@ export default async function PlacementsPage() {
                   )}
                   <td className="whitespace-nowrap px-6 py-4 text-center">
                     <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border
-                      ${p.status === 'SELECTED' ? 'bg-blue-900/20 text-blue-400 border-blue-800/30' : ''}
-                      ${p.status === 'JOINED' ? 'bg-accent/10 text-accent border-accent/20' : ''}
-                      ${p.status === 'INVOICE_GENERATED' ? 'bg-yellow-900/20 text-yellow-400 border-yellow-800/30' : ''}
-                      ${p.status === 'INVOICE_PAID' ? 'bg-green-900/20 text-green-400 border-green-800/30' : ''}
-                      ${p.status === 'RECRUITER_PAID' ? 'bg-purple-900/20 text-purple-400 border-purple-800/30' : ''}
+                      ${isAdmin ? (
+                        p.status === 'SELECTED' ? 'bg-[#F5F5F5] text-[#0D0D0D] border-[#0D0D0D]/20' :
+                        p.status === 'JOINED' ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25' :
+                        p.status === 'INVOICE_GENERATED' ? 'bg-[#0D0D0D]/5 text-[#676767] border-[#0D0D0D]/15' :
+                        p.status === 'INVOICE_PAID' ? 'bg-[#0D0D0D]/10 text-[#0D0D0D] border-[#0D0D0D]/25' :
+                        p.status === 'RECRUITER_PAID' ? 'bg-[#0D0D0D] text-[#FFFFFF] border-[#0D0D0D]' : ''
+                      ) : (
+                        p.status === 'SELECTED' ? 'bg-blue-900/20 text-blue-400 border-blue-800/30' :
+                        p.status === 'JOINED' ? 'bg-accent/10 text-accent border-accent/20' :
+                        p.status === 'INVOICE_GENERATED' ? 'bg-yellow-900/20 text-yellow-400 border-yellow-800/30' :
+                        p.status === 'INVOICE_PAID' ? 'bg-green-900/20 text-green-400 border-green-800/30' :
+                        p.status === 'RECRUITER_PAID' ? 'bg-purple-900/20 text-purple-400 border-purple-800/30' : ''
+                      )}
                     `}>
                       {p.status.replace('_', ' ')}
                     </span>

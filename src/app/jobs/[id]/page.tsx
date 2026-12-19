@@ -28,6 +28,14 @@ export default async function ViewJobPage({ params }: { params: Promise<{ id: st
   }
 
   const getPriorityColor = (priority: string) => {
+    if (isAdmin) {
+      switch (priority) {
+        case 'HIGH': return 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+        case 'MEDIUM': return 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+        case 'LOW': return 'bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15'
+        default: return 'bg-[#F5F5F5] border-border text-muted'
+      }
+    }
     switch (priority) {
       case 'HIGH': return 'bg-red-900/20 text-red-400 border-red-800/30 shadow-[0_0_10px_rgba(248,113,113,0.2)]'
       case 'MEDIUM': return 'bg-orange-900/20 text-orange-400 border-orange-800/30'
@@ -37,6 +45,14 @@ export default async function ViewJobPage({ params }: { params: Promise<{ id: st
   }
 
   const getStatusColor = (status: string) => {
+    if (isAdmin) {
+      switch (status) {
+        case 'OPEN': return 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+        case 'ON_HOLD': return 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+        case 'CLOSED': return 'bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15'
+        default: return 'bg-[#F5F5F5] border-border text-muted'
+      }
+    }
     switch (status) {
       case 'OPEN': return 'bg-accent/10 text-accent border-accent/20 shadow-[0_0_10px_rgba(170,255,0,0.2)]'
       case 'ON_HOLD': return 'bg-orange-900/20 text-orange-400 border-orange-800/30'
@@ -113,7 +129,7 @@ export default async function ViewJobPage({ params }: { params: Promise<{ id: st
               {job.skills ? (
                 <div className="flex flex-wrap gap-2">
                   {job.skills.split(',').map((skill, idx) => (
-                    <span key={idx} className="inline-flex items-center rounded-lg bg-accent/10 px-3 py-1.5 text-xs font-bold text-accent border border-accent/20 shadow-[0_0_10px_rgba(170,255,0,0.05)]">
+                    <span key={idx} className={`inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-bold border ${isAdmin ? 'bg-[#F5F5F5] text-[#0D0D0D] border-[#0D0D0D]/15' : 'bg-accent/10 text-accent border-accent/20 shadow-[0_0_10px_rgba(170,255,0,0.05)]'}`}>
                       {skill.trim()}
                     </span>
                   ))}

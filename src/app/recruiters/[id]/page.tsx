@@ -13,6 +13,7 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
   if (!session || !["ADMIN", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
     redirect("/login")
   }
+  const isAdmin = (session.user as any).role === "ADMIN"
 
   const { id } = await params;
 
@@ -78,7 +79,15 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
             </div>
             <div>
               <span className="block text-muted font-semibold uppercase tracking-wider text-xs mb-1">Account Status</span>
-              <span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold mt-1 border ${recruiter.status === 'ACTIVE' ? 'bg-green-900/20 text-green-400 border-green-800/30' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+              <span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold mt-1 border ${
+                isAdmin
+                  ? recruiter.status === 'ACTIVE'
+                    ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                    : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                  : recruiter.status === 'ACTIVE'
+                    ? 'bg-green-900/20 text-green-400 border-green-800/30'
+                    : 'bg-red-900/20 text-red-400 border-red-800/30'
+              }`}>
                 {recruiter.status}
               </span>
             </div>
@@ -121,7 +130,15 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
               </div>
               <div>
                 <span className="block text-xs font-medium text-muted uppercase tracking-wider mb-1">Agreement Signed</span>
-                <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${recruiter.agreementSigned ? 'bg-green-900/20 text-green-400 border-green-800/30' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+                <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
+                  isAdmin
+                    ? recruiter.agreementSigned
+                      ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                      : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                    : recruiter.agreementSigned
+                      ? 'bg-green-900/20 text-green-400 border-green-800/30'
+                      : 'bg-red-900/20 text-red-400 border-red-800/30'
+                }`}>
                   {recruiter.agreementSigned ? 'Yes' : 'No'}
                 </span>
               </div>

@@ -54,7 +54,7 @@ export default function UserListClient({ initialUsers, currentUserId }: { initia
                 <h3 className="text-sm font-bold text-light truncate" title={user.name || "N/A"}>{user.name || "N/A"}</h3>
                 <p className="text-xs font-semibold text-muted mt-1 truncate" title={user.email}>{user.email}</p>
               </div>
-              <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase border shrink-0 ${user.status === 'ACTIVE' ? 'bg-green-900/20 text-green-400 border-green-800/30' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+              <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase border shrink-0 ${user.status === 'ACTIVE' ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20' : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'}`}>
                 {user.status}
               </span>
             </div>
@@ -62,7 +62,7 @@ export default function UserListClient({ initialUsers, currentUserId }: { initia
             <div className="grid grid-cols-2 gap-4 text-sm border-y border-border/50 py-3">
                <div>
                   <span className="block text-[10px] uppercase font-bold text-muted tracking-wider mb-1">Role</span>
-                  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase border ${user.role === 'ADMIN' ? 'bg-green-900/20 text-green-400 border-green-800/30' : 'bg-blue-900/20 text-blue-400 border-blue-800/30'}`}>
+                  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase border ${user.role === 'ADMIN' ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25' : 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'}`}>
                     {user.role}
                   </span>
                </div>
@@ -95,7 +95,7 @@ export default function UserListClient({ initialUsers, currentUserId }: { initia
               <button
                 onClick={() => handleToggleStatus(user)}
                 disabled={isProcessing === user.id || user.id === currentUserId}
-                className={`px-3 py-1.5 border text-xs font-bold rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50 ${user.status === 'ACTIVE' ? 'bg-red-900/10 border-red-900/30 text-red-500 hover:bg-red-900/20' : 'bg-green-900/10 border-green-900/30 text-green-500 hover:bg-green-900/20'}`}
+                className={`px-3 py-1.5 border text-xs font-bold rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50 ${user.status === 'ACTIVE' ? 'bg-[#FFFFFF] border-[#D91035]/35 text-[#D91035] hover:bg-[#D91035]/10' : 'bg-[#FFFFFF] border-[#0D0D0D]/20 text-[#0D0D0D] hover:bg-[#0D0D0D]/5'}`}
               >
                 {user.status === 'ACTIVE' ? <PowerOff className="w-3 h-3" /> : <Power className="w-3 h-3" />}
                 {isProcessing === user.id ? 'Updating...' : user.status === 'ACTIVE' ? 'Disable' : 'Enable'}
@@ -132,12 +132,12 @@ export default function UserListClient({ initialUsers, currentUserId }: { initia
                     <div className="text-xs text-muted mt-1 truncate" title={user.email}>{user.email}</div>
                   </td>
                   <td className="px-4 py-4">
-                    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${user.role === 'ADMIN' ? 'bg-green-900/20 text-green-400 border-green-800/30' : 'bg-blue-900/20 text-blue-400 border-blue-800/30'}`}>
+                    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${user.role === 'ADMIN' ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25' : 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'}`}>
                       {user.role}
                     </span>
                   </td>
                   <td className="px-4 py-4">
-                    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${user.status === 'ACTIVE' ? 'bg-green-900/20 text-green-400 border-green-800/30' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+                    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${user.status === 'ACTIVE' ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20' : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'}`}>
                       {user.status}
                     </span>
                   </td>
@@ -167,7 +167,7 @@ export default function UserListClient({ initialUsers, currentUserId }: { initia
                       <button
                         onClick={() => handleToggleStatus(user)}
                         disabled={isProcessing === user.id || user.id === currentUserId}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 border text-xs font-bold rounded-lg transition-colors disabled:opacity-50 ${user.status === 'ACTIVE' ? 'bg-red-900/10 border-red-900/30 text-red-500 hover:bg-red-900/20' : 'bg-green-900/10 border-green-900/30 text-green-500 hover:bg-green-900/20'}`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 border text-xs font-bold rounded-lg transition-colors disabled:opacity-50 ${user.status === 'ACTIVE' ? 'bg-[#FFFFFF] border-[#D91035]/35 text-[#D91035] hover:bg-[#D91035]/10' : 'bg-[#FFFFFF] border-[#0D0D0D]/20 text-[#0D0D0D] hover:bg-[#0D0D0D]/5'}`}
                         title={user.id === currentUserId ? "Cannot disable own account" : ""}
                       >
                         {user.status === 'ACTIVE' ? <PowerOff className="w-3 h-3" /> : <Power className="w-3 h-3" />}

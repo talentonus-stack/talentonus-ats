@@ -18,6 +18,8 @@ export default async function ApplicationsPage() {
     redirect("/recruiter")
   }
 
+  const isAdmin = (session.user as any).role === "ADMIN"
+
   let applications: any[] = []
   try {
     applications = await prisma.application.findMany({
@@ -40,14 +42,16 @@ export default async function ApplicationsPage() {
         action={
           <Link
             href="/applications/new"
-            className="inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]"
+            className={`inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors ${
+              isAdmin ? "shadow-sm" : "shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]"
+            }`}
           >
             Add application
           </Link>
         }
       />
 
-      <KanbanBoard initialApplications={applications} />
+      <KanbanBoard initialApplications={applications} isAdmin={isAdmin} />
     </div>
   )
 }

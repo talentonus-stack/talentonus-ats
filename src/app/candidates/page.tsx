@@ -204,7 +204,7 @@ export default async function CandidatesPage({
         action={
           <Link
             href="/candidates/new"
-            className="inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]"
+            className={`inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors ${isAdmin ? '' : 'shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]'}`}
           >
             Add candidate
           </Link>
@@ -235,8 +235,8 @@ export default async function CandidatesPage({
                       <Link href={`/candidates/${candidate.id}`} className="font-semibold text-light group-hover:text-accent transition-colors truncate block">
                         {candidate.firstName} {candidate.lastName || ''}
                       </Link>
-                      <div className="text-gray-500 text-xs mt-1 truncate" title={candidate.email}>{candidate.email}</div>
-                      <div className="text-gray-500 text-xs truncate" title={candidate.phone || 'No phone'}>{candidate.phone || 'No phone'}</div>
+                      <div className={`text-xs mt-1 truncate ${isAdmin ? 'text-muted' : 'text-gray-500'}`} title={candidate.email}>{candidate.email}</div>
+                      <div className={`text-xs truncate ${isAdmin ? 'text-muted' : 'text-gray-500'}`} title={candidate.phone || 'No phone'}>{candidate.phone || 'No phone'}</div>
                     </td>
                     <td className="px-4 py-4 text-sm font-medium text-light group-hover:text-accent transition-colors truncate" title={candidate.experience || 'N/A'}>
                       {candidate.experience || 'N/A'}
@@ -257,7 +257,7 @@ export default async function CandidatesPage({
                           </div>
                         </div>
                       ) : (
-                        <span className="text-gray-400">Not applied</span>
+                        <span className={isAdmin ? "text-muted" : "text-gray-400"}>Not applied</span>
                       )}
                     </td>
                     <td className="px-4 py-4 text-sm text-muted truncate" title={candidate.recruiter ? candidate.recruiter.name : 'System/Admin'}>
@@ -293,8 +293,8 @@ export default async function CandidatesPage({
                   href={currentPage > 1 ? buildPageUrl(currentPage - 1) : '#'}
                   className={`inline-flex items-center justify-center h-8 px-2.5 text-xs font-medium rounded-md border transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-primary-lighter ${
                     currentPage <= 1
-                      ? 'border-border/50 text-gray-600 cursor-not-allowed bg-primary-lighter/50'
-                      : 'border-border text-muted hover:border-gray-500 hover:text-light bg-transparent'
+                      ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${isAdmin ? 'text-muted/50' : 'text-gray-600'}`
+                      : `border-border text-muted hover:text-light bg-transparent ${isAdmin ? 'hover:border-[#0D0D0D]/30' : 'hover:border-gray-500'}`
                   }`}
                   aria-disabled={currentPage <= 1}
                   {...(currentPage <= 1 ? { tabIndex: -1 } : {})}
@@ -320,7 +320,7 @@ export default async function CandidatesPage({
                           className={`inline-flex items-center justify-center h-8 min-w-[32px] px-2.5 text-xs font-medium rounded-md border transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-primary-lighter ${
                             isCurrent
                               ? 'border-accent/30 bg-accent/10 text-accent z-10'
-                              : 'border-border text-muted hover:border-gray-500 hover:text-light bg-transparent'
+                              : `border-border text-muted hover:text-light bg-transparent ${isAdmin ? 'hover:border-[#0D0D0D]/30' : 'hover:border-gray-500'}`
                           }`}
                           aria-current={isCurrent ? 'page' : undefined}
                         >
@@ -334,8 +334,8 @@ export default async function CandidatesPage({
                   href={currentPage < totalPages ? buildPageUrl(currentPage + 1) : '#'}
                   className={`inline-flex items-center justify-center h-8 px-2.5 text-xs font-medium rounded-md border transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-primary-lighter ${
                     currentPage >= totalPages
-                      ? 'border-border/50 text-gray-600 cursor-not-allowed bg-primary-lighter/50'
-                      : 'border-border text-muted hover:border-gray-500 hover:text-light bg-transparent'
+                      ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${isAdmin ? 'text-muted/50' : 'text-gray-600'}`
+                      : `border-border text-muted hover:text-light bg-transparent ${isAdmin ? 'hover:border-[#0D0D0D]/30' : 'hover:border-gray-500'}`
                   }`}
                   aria-disabled={currentPage >= totalPages}
                   {...(currentPage >= totalPages ? { tabIndex: -1 } : {})}
@@ -352,8 +352,8 @@ export default async function CandidatesPage({
               href={currentPage > 1 ? buildPageUrl(currentPage - 1) : '#'}
               className={`inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-md border transition-colors ${
                 currentPage <= 1
-                  ? 'border-border/50 text-gray-600 cursor-not-allowed bg-primary-lighter/50'
-                  : 'border-border text-muted hover:border-gray-500 hover:text-light bg-transparent'
+                  ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${isAdmin ? 'text-muted/50' : 'text-gray-600'}`
+                  : `border-border text-muted hover:text-light bg-transparent ${isAdmin ? 'hover:border-[#0D0D0D]/30' : 'hover:border-gray-500'}`
               }`}
               aria-disabled={currentPage <= 1}
               {...(currentPage <= 1 ? { tabIndex: -1 } : {})}
@@ -367,8 +367,8 @@ export default async function CandidatesPage({
               href={currentPage < totalPages ? buildPageUrl(currentPage + 1) : '#'}
               className={`inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-md border transition-colors ${
                 currentPage >= totalPages
-                  ? 'border-border/50 text-gray-600 cursor-not-allowed bg-primary-lighter/50'
-                  : 'border-border text-muted hover:border-gray-500 hover:text-light bg-transparent'
+                  ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${isAdmin ? 'text-muted/50' : 'text-gray-600'}`
+                  : `border-border text-muted hover:text-light bg-transparent ${isAdmin ? 'hover:border-[#0D0D0D]/30' : 'hover:border-gray-500'}`
               }`}
               aria-disabled={currentPage >= totalPages}
               {...(currentPage >= totalPages ? { tabIndex: -1 } : {})}

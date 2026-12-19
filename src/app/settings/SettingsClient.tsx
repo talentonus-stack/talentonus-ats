@@ -91,7 +91,7 @@ export default function SettingsClient({ user }: { user: any }) {
         </div>
 
         {personalMsg.text && (
-          <div className={`mb-6 p-4 rounded-lg text-sm ${personalMsg.type === 'success' ? 'bg-green-900/20 text-green-400 border border-green-800' : 'bg-red-900/20 text-red-400 border border-red-800'}`}>
+          <div className={`mb-6 p-4 rounded-lg text-sm ${personalMsg.type === 'success' ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border border-[#0D0D0D]/20' : 'bg-[#D91035]/10 text-[#D91035] border border-[#D91035]/30'}`}>
             {personalMsg.text}
           </div>
         )}
@@ -127,7 +127,7 @@ export default function SettingsClient({ user }: { user: any }) {
             </div>
           </div>
           <div className="flex justify-end">
-            <button disabled={personalLoading} type="submit" className="rounded-lg bg-accent px-6 py-2.5 text-sm font-bold text-primary hover:bg-accent-hover hover:scale-[1.02] transition-all duration-200 shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)] disabled:opacity-50">
+            <button disabled={personalLoading} type="submit" className="rounded-lg bg-accent px-6 py-2.5 text-sm font-bold text-primary hover:bg-accent-hover transition-all duration-200 disabled:opacity-50">
               {personalLoading ? "Saving..." : "Save Changes"}
             </button>
           </div>
@@ -144,7 +144,7 @@ export default function SettingsClient({ user }: { user: any }) {
         </div>
 
         {securityMsg.text && (
-          <div className={`mb-6 p-4 rounded-lg text-sm ${securityMsg.type === 'success' ? 'bg-green-900/20 text-green-400 border border-green-800' : 'bg-red-900/20 text-red-400 border border-red-800'}`}>
+          <div className={`mb-6 p-4 rounded-lg text-sm ${securityMsg.type === 'success' ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border border-[#0D0D0D]/20' : 'bg-[#D91035]/10 text-[#D91035] border border-[#D91035]/30'}`}>
             {securityMsg.text}
           </div>
         )}
@@ -181,7 +181,7 @@ export default function SettingsClient({ user }: { user: any }) {
             </div>
           </div>
           <div className="flex justify-end pt-2">
-            <button disabled={securityLoading || !currentPassword || !newPassword || !confirmPassword} type="submit" className="rounded-lg bg-red-500/10 border border-red-500/20 px-6 py-2.5 text-sm font-bold text-red-400 hover:bg-red-500/20 transition-all duration-200 disabled:opacity-50">
+            <button disabled={securityLoading || !currentPassword || !newPassword || !confirmPassword} type="submit" className="rounded-lg bg-[#FFFFFF] border border-[#D91035]/35 px-6 py-2.5 text-sm font-bold text-[#D91035] hover:bg-[#D91035]/10 transition-all duration-200 disabled:opacity-50">
               {securityLoading ? "Updating..." : "Update Password"}
             </button>
           </div>
@@ -204,7 +204,7 @@ export default function SettingsClient({ user }: { user: any }) {
           </div>
           <div className="bg-primary p-4 rounded-xl border border-border">
             <span className="block text-xs font-medium text-muted uppercase tracking-wider mb-1">Account Status</span>
-            <span className="font-semibold text-green-400 capitalize">{user.status.toLowerCase()}</span>
+            <span className="font-semibold text-[#0D0D0D] capitalize">{user.status.toLowerCase()}</span>
           </div>
           <div className="bg-primary p-4 rounded-xl border border-border">
             <span className="block text-xs font-medium text-muted uppercase tracking-wider mb-1">Account Created On</span>

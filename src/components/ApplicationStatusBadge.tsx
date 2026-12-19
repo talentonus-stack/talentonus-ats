@@ -32,6 +32,7 @@ export default function ApplicationStatusBadge({ status, label, className = "" }
 
   return (
     <span
+      data-status-badge={status}
       className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase truncate ${colorClass} ${className}`}
       title={displayText}
     >

@@ -98,7 +98,7 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
                 <div className="flex items-center gap-3 flex-wrap">
                   <button
                     onClick={() => setSelectedJob(job)}
-                    className={`text-lg font-bold hover:underline text-left ${isRecruiter ? "text-[#0D0D0D] hover:text-[#D91035]" : "text-accent hover:text-accent-hover"}`}
+                    className={`text-lg font-bold hover:underline text-left ${isRecruiter ? "text-[#D91035]" : "text-accent hover:text-accent-hover"}`}
                   >
                     {job.title}
                   </button>

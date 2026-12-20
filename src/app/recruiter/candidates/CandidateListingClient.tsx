@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, Suspense } from "react"
+import { createPortal } from "react-dom"
 import { X, User, Briefcase, FileText, CheckCircle, Clock, Eye, Edit2, AlertCircle } from "lucide-react"
 import { useSearchParams, useRouter } from "next/navigation"
 import ApplicationStatusBadge from "@/components/ApplicationStatusBadge"
@@ -73,13 +74,46 @@ function CandidateListingInner({ candidates, isRecruiter = false }: { candidates
   }, [candidateIdQuery, candidates])
 
   useEffect(() => {
-    if (selectedCandidate) {
-      document.body.style.overflow = 'hidden'
-    } else {
+    if (!selectedCandidate) {
       document.body.style.overflow = ''
+      return
     }
-    return () => { document.body.style.overflow = '' }
-  }, [selectedCandidate])
+
+    if (!isRecruiter) {
+      document.body.style.overflow = 'hidden'
+      return () => { document.body.style.overflow = '' }
+    }
+
+    const mainEl = document.querySelector("main[data-portal='recruiter']") as HTMLElement | null
+    const prevBodyOverflow = document.body.style.overflow
+    const prevHtmlOverflow = document.documentElement.style.overflow
+    const prevWindowScrollY = window.scrollY
+    const prevMainOverflow = mainEl?.style.overflow ?? ''
+    const prevMainOverscroll = mainEl?.style.overscrollBehavior ?? ''
+    const prevMainTouchAction = mainEl?.style.touchAction ?? ''
+    const prevMainScrollTop = mainEl ? mainEl.scrollTop : 0
+
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+    if (mainEl) {
+      mainEl.style.overflow = 'hidden'
+      mainEl.style.overscrollBehavior = 'none'
+      mainEl.style.touchAction = 'none'
+      mainEl.scrollTop = prevMainScrollTop
+    }
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow
+      document.documentElement.style.overflow = prevHtmlOverflow
+      if (mainEl) {
+        mainEl.style.overflow = prevMainOverflow
+        mainEl.style.overscrollBehavior = prevMainOverscroll
+        mainEl.style.touchAction = prevMainTouchAction
+        mainEl.scrollTop = prevMainScrollTop
+      }
+      window.scrollTo(0, prevWindowScrollY)
+    }
+  }, [selectedCandidate, isRecruiter])
 
 
   const formatSalary = (salary: string | null) => {
@@ -223,9 +257,17 @@ function CandidateListingInner({ candidates, isRecruiter = false }: { candidates
       </div>
 
       {/* Candidate Details Modal */}
-      {selectedCandidate && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/80 backdrop-blur-md p-4 sm:p-6 pt-12 sm:pt-16 animate-fade-in">
-          <div className="bg-primary-lighter rounded-2xl shadow-2xl border border-border w-full max-w-3xl flex flex-col relative overflow-hidden max-h-[85vh]">
+      {selectedCandidate && (() => {
+        const modalMarkup = (
+          <div
+            data-portal={isRecruiter ? "recruiter" : undefined}
+            className={`fixed inset-0 z-50 flex items-start justify-center bg-black/80 backdrop-blur-md p-4 sm:p-6 pt-12 sm:pt-16 ${
+              isRecruiter ? "overflow-hidden overscroll-none touch-none" : "animate-fade-in"
+            }`}
+          >
+            <div className={`bg-primary-lighter rounded-2xl shadow-2xl border border-border w-full max-w-3xl flex flex-col relative overflow-hidden max-h-[85vh] ${
+              isRecruiter ? "animate-fade-in touch-auto" : ""
+            }`}>
 
             {/* Modal Header */}
             <div className={`flex justify-between items-start p-4 sm:p-6 border-b border-border shrink-0 ${isRecruiter ? "bg-[#FFFFFF]" : "bg-primary/30"}`}>
@@ -249,7 +291,7 @@ function CandidateListingInner({ candidates, isRecruiter = false }: { candidates
             </div>
 
             {/* Modal Body */}
-            <div className="flex-1 overflow-y-auto bg-primary custom-scrollbar">
+            <div className="flex-1 overflow-y-auto overscroll-contain touch-auto bg-primary custom-scrollbar">
 
               {/* Candidate Update Requests Section */}
               {selectedCandidate.updateRequests && selectedCandidate.updateRequests.length > 0 && (
@@ -486,9 +528,15 @@ function CandidateListingInner({ candidates, isRecruiter = false }: { candidates
                 Close Profile
               </button>
             </div>
+            </div>
           </div>
-        </div>
-      )}
+        )
+
+        if (isRecruiter && typeof document !== "undefined") {
+          return createPortal(modalMarkup, document.body)
+        }
+        return modalMarkup
+      })()}
     </>
   )
 }

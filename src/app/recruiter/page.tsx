@@ -149,7 +149,7 @@ export default async function RecruiterDashboardPage() {
           {performanceStats.map((stat) => (
             <div
               key={stat.name}
-              className="group relative overflow-hidden rounded-2xl bg-primary-lighter border border-border p-5 hover:border-accent transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(170,255,0,0.1)]"
+              className="group relative overflow-hidden rounded-2xl bg-primary-lighter border border-border p-5 hover:border-accent transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
             >
               <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-accent/5 group-hover:bg-accent/10 transition-colors duration-300 blur-xl pointer-events-none"></div>
 
@@ -181,9 +181,10 @@ export default async function RecruiterDashboardPage() {
               Recruitment Funnel
             </h2>
             <div className="space-y-5">
-              {funnelStages.map((stage, idx) => {
+              {funnelStages.map((stage) => {
                 const widthPercent = maxFunnel > 0 ? (stage.count / maxFunnel) * 100 : 0;
                 const conversion = maxFunnel > 0 ? Math.round((stage.count / maxFunnel) * 100) : 0;
+                const isMilestoneStage = stage.label === "Selected" || stage.label === "Joined";
                 return (
                   <div key={stage.label} className="relative">
                     <div className="flex justify-between items-end mb-1">
@@ -192,10 +193,9 @@ export default async function RecruiterDashboardPage() {
                     </div>
                     <div className="w-full h-3 bg-primary rounded-full overflow-hidden border border-border">
                       <div
-                        className="h-full bg-accent/40 rounded-full transition-all duration-1000 ease-out relative"
+                        className={`h-full rounded-full transition-all duration-1000 ease-out relative ${isMilestoneStage ? 'bg-[#D91035]' : 'bg-[#0D0D0D]/80'}`}
                         style={{ width: `${widthPercent}%` }}
                       >
-                         <div className="absolute inset-0 bg-gradient-to-r from-transparent to-accent/20 blur-sm pointer-events-none"></div>
                       </div>
                     </div>
                   </div>
@@ -213,28 +213,28 @@ export default async function RecruiterDashboardPage() {
               Action Center
             </h2>
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-accent/50 transition-colors">
-                <MessagesSquare className="w-6 h-6 text-orange-400 mb-2" />
+              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-[#D91035]/40 transition-colors">
+                <MessagesSquare className="w-6 h-6 text-[#D91035] mb-2" />
                 <span className="text-2xl font-black text-light">{interviewFeedbackPending}</span>
                 <span className="text-[10px] uppercase font-bold text-muted mt-1">Interview Feedback Pending</span>
               </div>
-              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-accent/50 transition-colors">
-                <Users className="w-6 h-6 text-blue-400 mb-2" />
+              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-[#0D0D0D]/30 transition-colors">
+                <Users className="w-6 h-6 text-[#0D0D0D] mb-2" />
                 <span className="text-2xl font-black text-light">{candidateFollowUpsPending}</span>
                 <span className="text-[10px] uppercase font-bold text-muted mt-1">Candidate Follow-ups Pending</span>
               </div>
-              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-accent/50 transition-colors">
-                <FileText className="w-6 h-6 text-accent mb-2" />
+              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-[#D91035]/40 transition-colors">
+                <FileText className="w-6 h-6 text-[#D91035] mb-2" />
                 <span className="text-2xl font-black text-light">{newApplicationsReceived}</span>
                 <span className="text-[10px] uppercase font-bold text-muted mt-1">New Applications Received</span>
               </div>
-              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-accent/50 transition-colors">
-                <CheckCircle className="w-6 h-6 text-green-400 mb-2" />
+              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-[#0D0D0D]/30 transition-colors">
+                <CheckCircle className="w-6 h-6 text-[#0D0D0D] mb-2" />
                 <span className="text-2xl font-black text-light">{offerAcceptancePending}</span>
                 <span className="text-[10px] uppercase font-bold text-muted mt-1">Offer Acceptance Pending</span>
               </div>
-              <div className="col-span-2 bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-orange-500/50 transition-colors">
-                <AlertCircle className="w-6 h-6 text-orange-500 mb-2" />
+              <div className="col-span-2 bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-[#D91035]/40 transition-colors">
+                <AlertCircle className="w-6 h-6 text-[#D91035] mb-2" />
                 <span className="text-2xl font-black text-light">{updateRequestsPending}</span>
                 <span className="text-[10px] uppercase font-bold text-muted mt-1">Candidate Updates Required</span>
               </div>
@@ -263,7 +263,13 @@ export default async function RecruiterDashboardPage() {
                     <p className="text-xs text-muted mt-0.5">{task.job}</p>
                     <p className="text-sm text-light mt-2">{task.action}</p>
                   </div>
-                  <span className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${task.priority === 'HIGH' ? 'bg-red-900/20 text-red-400 border-red-800/30' : task.priority === 'MEDIUM' ? 'bg-orange-900/20 text-orange-400 border-orange-800/30' : 'bg-accent/10 text-accent border-accent/20'}`}>
+                  <span className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
+                    task.priority === 'HIGH'
+                      ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                      : task.priority === 'MEDIUM'
+                        ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                        : 'bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15'
+                  }`}>
                     {task.priority}
                   </span>
                 </div>
@@ -296,7 +302,7 @@ export default async function RecruiterDashboardPage() {
                     <th className="px-6 py-3 text-center text-xs font-semibold text-muted uppercase tracking-wider">Submitted</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/50 bg-primary/20">
+                <tbody className="divide-y divide-border/50 bg-[#FFFFFF]">
                   {assignedJobs.map((job) => (
                     <tr key={job.id} className="hover:bg-primary/50 transition-colors">
                       <td className="whitespace-nowrap px-6 py-4">

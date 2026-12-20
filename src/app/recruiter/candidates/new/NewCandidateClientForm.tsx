@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
-export default function NewCandidateClientForm({ activeJobs, jobId, existingCandidate }: { activeJobs: any[], jobId?: string, existingCandidate?: any }) {
+export default function NewCandidateClientForm({ activeJobs, jobId, existingCandidate, isRecruiter = false }: { activeJobs: any[], jobId?: string, existingCandidate?: any, isRecruiter?: boolean }) {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState("")
@@ -113,8 +113,8 @@ export default function NewCandidateClientForm({ activeJobs, jobId, existingCand
         <h1 className="mb-8 text-3xl font-bold tracking-tight text-light">Submit New Candidate</h1>
       )}
 
-      {error && <div className="mb-6 p-4 bg-red-900/20 border border-red-800 text-red-400 rounded-lg">{error}</div>}
-      {successMsg && <div className="mb-6 p-4 bg-green-900/20 border border-green-800 text-green-400 rounded-lg font-medium">{successMsg}</div>}
+      {error && <div className={`mb-6 p-4 border rounded-lg ${isRecruiter ? "bg-[#D91035]/10 border-[#D91035]/30 text-[#D91035]" : "bg-red-900/20 border-red-800 text-red-400"}`}>{error}</div>}
+      {successMsg && <div className={`mb-6 p-4 border rounded-lg font-medium ${isRecruiter ? "bg-[#0D0D0D]/5 border-[#0D0D0D]/20 text-[#0D0D0D]" : "bg-green-900/20 border-green-800 text-green-400"}`}>{successMsg}</div>}
 
       <form onSubmit={handleSubmit} className={existingCandidate ? "p-8" : "bg-primary-lighter p-8 rounded-2xl shadow-xl border border-border"}>
 
@@ -195,7 +195,7 @@ export default function NewCandidateClientForm({ activeJobs, jobId, existingCand
           <a href="/recruiter/candidates" className="rounded-lg border border-border bg-primary px-5 py-2.5 text-sm font-medium text-light hover:border-accent hover:text-accent transition-all duration-200">
             Cancel
           </a>
-          <button disabled={isSubmitting} type="submit" className="rounded-lg bg-accent px-5 py-2.5 text-sm font-bold text-primary hover:bg-accent-hover hover:scale-[1.02] transition-all duration-200 shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)] disabled:opacity-50">
+          <button disabled={isSubmitting} type="submit" className={`rounded-lg px-5 py-2.5 text-sm font-bold transition-all duration-200 disabled:opacity-50 ${isRecruiter ? "bg-[#D91035] text-[#FFFFFF] hover:brightness-90" : "bg-accent text-primary hover:bg-accent-hover hover:scale-[1.02] shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]"}`}>
             {isSubmitting ? "Saving..." : (existingCandidate ? "Save Changes" : "Submit Candidate")}
           </button>
         </div>

@@ -3,7 +3,7 @@
 import PageHeader from "@/components/PageHeader"
 import { Calendar } from "lucide-react"
 
-export default function RecruiterInterviewsClient({ initialInterviews }: { initialInterviews: any[] }) {
+export default function RecruiterInterviewsClient({ initialInterviews, isRecruiter = false }: { initialInterviews: any[]; isRecruiter?: boolean }) {
   // Metrics
   const todayStart = new Date()
   todayStart.setHours(0,0,0,0)
@@ -28,19 +28,19 @@ export default function RecruiterInterviewsClient({ initialInterviews }: { initi
       />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <div className="bg-primary border border-border p-4 rounded-xl">
+        <div className={`${isRecruiter ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border p-4 rounded-xl`}>
           <p className="text-sm text-muted">Today</p>
           <p className="text-2xl font-bold text-light mt-1">{todayCount}</p>
         </div>
-        <div className="bg-primary border border-border p-4 rounded-xl">
+        <div className={`${isRecruiter ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border p-4 rounded-xl`}>
           <p className="text-sm text-muted">Upcoming</p>
           <p className="text-2xl font-bold text-light mt-1">{upcomingCount}</p>
         </div>
-        <div className="bg-primary border border-border p-4 rounded-xl">
+        <div className={`${isRecruiter ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border p-4 rounded-xl`}>
           <p className="text-sm text-muted">Completed</p>
           <p className="text-2xl font-bold text-light mt-1">{completedCount}</p>
         </div>
-        <div className="bg-primary border border-border p-4 rounded-xl">
+        <div className={`${isRecruiter ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border p-4 rounded-xl`}>
           <p className="text-sm text-muted">Cancelled</p>
           <p className="text-2xl font-bold text-light mt-1">{cancelledCount}</p>
         </div>
@@ -71,10 +71,17 @@ export default function RecruiterInterviewsClient({ initialInterviews }: { initi
                   </td>
                   <td className="px-4 py-4">
                     <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase leading-tight border truncate
-                      ${interview.status === 'SCHEDULED' ? 'bg-blue-900/20 text-blue-400 border-blue-500/20' : ''}
-                      ${interview.status === 'COMPLETED' ? 'bg-green-900/20 text-green-400 border-green-500/20' : ''}
-                      ${interview.status === 'CANCELLED' ? 'bg-red-900/20 text-red-400 border-red-500/20' : ''}
-                      ${interview.status === 'NO_SHOW' ? 'bg-orange-900/20 text-orange-400 border-orange-500/20' : ''}
+                      ${isRecruiter ? (
+                        interview.status === 'SCHEDULED' ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20' :
+                        interview.status === 'COMPLETED' ? 'bg-[#0D0D0D] text-[#FFFFFF] border-[#0D0D0D]' :
+                        interview.status === 'CANCELLED' ? 'bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15' :
+                        interview.status === 'NO_SHOW' ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25' : ''
+                      ) : (
+                        interview.status === 'SCHEDULED' ? 'bg-blue-900/20 text-blue-400 border-blue-500/20' :
+                        interview.status === 'COMPLETED' ? 'bg-green-900/20 text-green-400 border-green-500/20' :
+                        interview.status === 'CANCELLED' ? 'bg-red-900/20 text-red-400 border-red-500/20' :
+                        interview.status === 'NO_SHOW' ? 'bg-orange-900/20 text-orange-400 border-orange-500/20' : ''
+                      )}
                     `}>
                       {interview.status.replace('_', ' ')}
                     </span>

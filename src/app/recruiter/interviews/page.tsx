@@ -29,5 +29,5 @@ export default async function RecruiterInterviewsPage() {
     console.error("Failed to load recruiter interviews", e)
   }
 
-  return <RecruiterInterviewsClient initialInterviews={interviews} />
+  return <RecruiterInterviewsClient initialInterviews={interviews} isRecruiter={(session.user as { role?: string }).role === "RECRUITER"} />
 }

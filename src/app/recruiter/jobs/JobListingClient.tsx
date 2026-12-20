@@ -25,7 +25,7 @@ type Job = {
   companyId?: string | null
 }
 
-export default function JobListingClient({ jobs }: { jobs: Job[] }) {
+export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: Job[]; isRecruiter?: boolean }) {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
 
   const formatSalary = (salary: string) => {
@@ -53,6 +53,18 @@ export default function JobListingClient({ jobs }: { jobs: Job[] }) {
   }
 
   const getPriorityColor = (priority: string) => {
+    if (isRecruiter) {
+      switch (priority) {
+        case "HIGH":
+          return "bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25"
+        case "MEDIUM":
+          return "bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20"
+        case "LOW":
+          return "bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15"
+        default:
+          return "bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15"
+      }
+    }
     switch (priority) {
       case "HIGH":
         return "bg-red-900/20 text-red-400 border-red-800/30"
@@ -75,23 +87,23 @@ export default function JobListingClient({ jobs }: { jobs: Job[] }) {
                 <div className="flex items-center gap-3 flex-wrap">
                   <button
                     onClick={() => setSelectedJob(job)}
-                    className="text-lg font-bold text-accent hover:text-accent-hover hover:underline text-left"
+                    className={`text-lg font-bold hover:underline text-left ${isRecruiter ? "text-[#0D0D0D] hover:text-[#D91035]" : "text-accent hover:text-accent-hover"}`}
                   >
                     {job.title}
                   </button>
                   {job.jobReference && (
-                    <span className="inline-flex items-center rounded bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent border border-accent/20">
+                    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium border ${isRecruiter ? "bg-[#F5F5F5] text-[#0D0D0D] border-[#0D0D0D]/15" : "bg-accent/10 text-accent border-accent/20"}`}>
                       {job.jobReference}
                     </span>
                   )}
                   {isNewJob(job.postedDate) && (
-                    <span className="bg-accent text-primary px-2 py-0.5 rounded text-[10px] font-bold tracking-wider animate-pulse">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold tracking-wider ${isRecruiter ? "bg-[#D91035] text-[#FFFFFF]" : "bg-accent text-primary animate-pulse"}`}>
                       NEW
                     </span>
                   )}
                 </div>
                 <div className="mt-1 flex items-center gap-2">
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-border/50 text-light border border-border/80 shadow-sm">
+                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${isRecruiter ? "bg-[#F5F5F5] text-[#0D0D0D] border-[#0D0D0D]/15" : "bg-border/50 text-light border-border/80 shadow-sm"}`}>
                      {(job as any).company?.isConfidential ? "Confidential Client" : ((job as any).company?.name || "Unknown Company")}
                   </span>
                 </div>
@@ -110,7 +122,7 @@ export default function JobListingClient({ jobs }: { jobs: Job[] }) {
                 </button>
                 <Link
                   href={`/recruiter/candidates/new?jobId=${job.id}`}
-                  className="bg-accent/10 text-accent px-4 py-2 rounded-md hover:bg-accent/20 font-medium text-sm border border-accent/20"
+                  className={`px-4 py-2 rounded-md font-medium text-sm transition-colors ${isRecruiter ? "bg-[#D91035] text-[#FFFFFF] hover:brightness-90 font-semibold" : "bg-accent/10 text-accent hover:bg-accent/20 border border-accent/20"}`}
                 >
                   Submit Candidate
                 </Link>
@@ -162,7 +174,7 @@ export default function JobListingClient({ jobs }: { jobs: Job[] }) {
                 </button>
                 <Link
                   href={`/recruiter/candidates/new?jobId=${job.id}`}
-                  className="flex-1 text-center bg-accent/10 text-accent px-4 py-2 rounded-md hover:bg-accent/20 font-medium text-sm border border-accent/20"
+                  className={`flex-1 text-center px-4 py-2 rounded-md font-medium text-sm transition-colors ${isRecruiter ? "bg-[#D91035] text-[#FFFFFF] hover:brightness-90 font-semibold" : "bg-accent/10 text-accent hover:bg-accent/20 border border-accent/20"}`}
                 >
                   Submit Candidate
                 </Link>
@@ -184,24 +196,24 @@ export default function JobListingClient({ jobs }: { jobs: Job[] }) {
           <div className="bg-primary-lighter rounded-2xl shadow-2xl border border-border w-full max-w-3xl flex flex-col relative overflow-hidden max-h-[90vh]">
 
             {/* Modal Header */}
-            <div className="flex justify-between items-start p-6 border-b border-border bg-primary/30 shrink-0">
+            <div className={`flex justify-between items-start p-6 border-b border-border shrink-0 ${isRecruiter ? "bg-[#FFFFFF]" : "bg-primary/30"}`}>
               <div>
                 <div className="flex items-center gap-3">
-                  <h2 className="text-2xl font-bold text-white tracking-tight">{selectedJob.title}</h2>
+                  <h2 className={`text-2xl font-bold tracking-tight ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.title}</h2>
                   <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${getPriorityColor(selectedJob.priority)}`}>
                     {selectedJob.priority}
                   </span>
                 </div>
                 <div className="flex items-center gap-3 mt-1.5">
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-border text-light">
+                  <span className={`text-xs font-semibold px-2 py-0.5 rounded ${isRecruiter ? "bg-[#F5F5F5] text-[#0D0D0D] border border-[#0D0D0D]/15" : "bg-border text-light"}`}>
                     {(selectedJob as any).company?.isConfidential ? "Confidential Client" : ((selectedJob as any).company?.name || "Unknown Company")}
                   </span>
-                  <p className="text-sm text-gray-400">{selectedJob.department} • {selectedJob.location}</p>
+                  <p className={`text-sm ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>{selectedJob.department} • {selectedJob.location}</p>
                 </div>
               </div>
               <button
                 onClick={() => setSelectedJob(null)}
-                className="text-gray-400 hover:text-white bg-primary/50 hover:bg-primary rounded-full p-2 transition-colors border border-transparent hover:border-border"
+                className={`rounded-full p-2 transition-colors border border-transparent hover:border-border ${isRecruiter ? "text-[#676767] hover:text-[#0D0D0D] bg-[#F5F5F5] hover:bg-[#F5F5F5]" : "text-gray-400 hover:text-white bg-primary/50 hover:bg-primary"}`}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -212,55 +224,55 @@ export default function JobListingClient({ jobs }: { jobs: Job[] }) {
               {/* Info Cards Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
                 <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Experience</span>
-                  <p className="text-sm font-semibold text-white">{selectedJob.experience || "N/A"}</p>
+                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Experience</span>
+                  <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.experience || "N/A"}</p>
                 </div>
                 <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Salary</span>
-                  <p className="text-sm font-semibold text-white">{selectedJob.salaryRange ? formatSalary(selectedJob.salaryRange) : "N/A"}</p>
+                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Salary</span>
+                  <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.salaryRange ? formatSalary(selectedJob.salaryRange) : "N/A"}</p>
                 </div>
                 <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Employment Type</span>
-                  <p className="text-sm font-semibold text-white">{selectedJob.jobTiming.replace(/_/g, ' ')}</p>
+                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Employment Type</span>
+                  <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.jobTiming.replace(/_/g, ' ')}</p>
                 </div>
                 <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Vacancies</span>
-                  <p className="text-sm font-semibold text-white">{selectedJob.vacancies}</p>
+                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Vacancies</span>
+                  <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.vacancies}</p>
                 </div>
                 <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Working Days</span>
-                  <p className="text-sm font-semibold text-white">{selectedJob.workingDays || "N/A"}</p>
+                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Working Days</span>
+                  <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.workingDays || "N/A"}</p>
                 </div>
                 <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Working Hours</span>
-                  <p className="text-sm font-semibold text-white">{selectedJob.workingHours || "N/A"}</p>
+                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Working Hours</span>
+                  <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.workingHours || "N/A"}</p>
                 </div>
                 <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Industry</span>
-                  <p className="text-sm font-semibold text-white truncate" title={selectedJob.industry || "N/A"}>{selectedJob.industry || "N/A"}</p>
+                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Industry</span>
+                  <p className={`text-sm font-semibold truncate ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`} title={selectedJob.industry || "N/A"}>{selectedJob.industry || "N/A"}</p>
                 </div>
                 <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors ">
-                  <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Gender Preference</span>
-                  <p className="text-sm font-semibold text-white">{selectedJob.gender}</p>
+                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Gender Preference</span>
+                  <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.gender}</p>
                 </div>
               </div>
 
               <div className="mb-8">
-                <span className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Required Skills</span>
+                <span className={`block text-xs font-bold uppercase tracking-wider mb-3 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Required Skills</span>
                 <div className="flex flex-wrap gap-2">
                   {selectedJob.skills ? selectedJob.skills.split(',').map((skill, index) => (
-                    <span key={index} className="inline-flex items-center rounded-md bg-accent/10 px-3 py-1 text-xs font-semibold text-accent border border-accent/20">
+                    <span key={index} className={`inline-flex items-center rounded-md px-3 py-1 text-xs font-semibold border ${isRecruiter ? "bg-[#FFFFFF] text-[#0D0D0D] border-[#0D0D0D]/15" : "bg-accent/10 text-accent border-accent/20"}`}>
                       {skill.trim()}
                     </span>
                   )) : (
-                    <span className="text-sm text-gray-500">Not specified</span>
+                    <span className={`text-sm ${isRecruiter ? "text-[#676767]" : "text-gray-500"}`}>Not specified</span>
                   )}
                 </div>
               </div>
 
               <div className="mb-4">
-                <span className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Job Description</span>
-                <div className="bg-primary-lighter rounded-xl p-5 text-sm text-white whitespace-pre-wrap leading-relaxed shadow-sm border border-border/50">
+                <span className={`block text-xs font-bold uppercase tracking-wider mb-3 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Job Description</span>
+                <div className={`bg-primary-lighter rounded-xl p-5 text-sm whitespace-pre-wrap leading-relaxed shadow-sm border border-border/50 ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>
                   {selectedJob.description || "No description provided."}
                 </div>
               </div>
@@ -270,7 +282,11 @@ export default function JobListingClient({ jobs }: { jobs: Job[] }) {
             <div className="absolute bottom-6 right-6">
               <Link
                 href={`/recruiter/candidates/new?jobId=${selectedJob.id}`}
-                className="flex items-center justify-center px-6 py-3 bg-[#B6FF00] rounded-full text-sm font-bold text-[#0D0D0D] hover:bg-[#c4ff33] hover:scale-105 transition-all duration-300 shadow-[0_0_20px_rgba(182,255,0,0.3)] hover:shadow-[0_0_25px_rgba(182,255,0,0.5)]"
+                className={`flex items-center justify-center px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 ${
+                  isRecruiter
+                    ? "bg-[#D91035] text-[#FFFFFF] hover:brightness-90 shadow-lg"
+                    : "bg-[#B6FF00] text-[#0D0D0D] hover:bg-[#c4ff33] hover:scale-105 shadow-[0_0_20px_rgba(182,255,0,0.3)] hover:shadow-[0_0_25px_rgba(182,255,0,0.5)]"
+                }`}
               >
                 Submit Candidate
               </Link>

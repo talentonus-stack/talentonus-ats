@@ -121,6 +121,6 @@ export default async function RecruiterProfilePage() {
   }
 
   return (
-    <ProfileClientView recruiter={recruiter} stats={stats} />
+    <ProfileClientView recruiter={recruiter} stats={stats} isRecruiter={(session.user as { role?: string }).role === "RECRUITER"} />
   )
 }

@@ -33,6 +33,8 @@ export default async function RecruiterCandidatesPage() {
     console.error("Failed to load recruiter candidates", e)
   }
 
+  const isRecruiter = (session.user as { role?: string }).role === "RECRUITER"
+
   return (
     <div className="animate-fade-in max-w-7xl mx-auto">
       <PageHeader
@@ -42,13 +44,17 @@ export default async function RecruiterCandidatesPage() {
         action={
           <Link
             href="/recruiter/candidates/new"
-            className="inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]"
+            className={`inline-flex items-center rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors ${
+              isRecruiter
+                ? "bg-[#D91035] text-[#FFFFFF] hover:brightness-90"
+                : "bg-accent text-primary hover:bg-accent-hover shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]"
+            }`}
           >
             Submit Candidate
           </Link>
         }
       />
-      <CandidateListingClient candidates={candidates} />
+      <CandidateListingClient candidates={candidates} isRecruiter={isRecruiter} />
     </div>
   )
 }

@@ -35,7 +35,7 @@ export default async function RecruiterJobsPage() {
         icon={Briefcase}
       />
 
-      <JobListingClient jobs={jobs} />
+      <JobListingClient jobs={jobs} isRecruiter={(session.user as { role?: string }).role === "RECRUITER"} />
     </div>
   )
 }

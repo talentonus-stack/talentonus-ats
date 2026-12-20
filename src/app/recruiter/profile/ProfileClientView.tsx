@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Users, CheckCircle, UserPlus, Mail, Phone, MapPin, Calendar, ShieldCheck, TrendingUp, DollarSign, FileText, Link as LinkIcon, Settings, Lock, Edit3, X, UploadCloud, File, Download , ShieldAlert, UserCheck } from "lucide-react"
 import PageHeader from "@/components/PageHeader"
 
-export default function ProfileClientView({ recruiter, stats }: { recruiter: any, stats: any }) {
+export default function ProfileClientView({ recruiter, stats, isRecruiter = false }: { recruiter: any, stats: any, isRecruiter?: boolean }) {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [formData, setFormData] = useState({
     name: recruiter.name || "",
@@ -153,13 +153,13 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
 
       {/* Header Profile Section */}
       <div className="bg-primary-lighter rounded-2xl border border-border p-8 shadow-lg relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-r from-primary via-accent/5 to-primary border-b border-border/50"></div>
+        <div className={`absolute top-0 left-0 w-full h-32 border-b ${isRecruiter ? "bg-[#F5F5F5] border-[#0D0D0D]/10" : "bg-gradient-to-r from-primary via-accent/5 to-primary border-border/50"}`}></div>
         <div className="relative z-10 flex flex-col md:flex-row gap-8 items-start md:items-end pt-12">
 
           {/* Avatar */}
-          <div className="h-32 w-32 rounded-2xl bg-primary border-2 border-border shadow-2xl flex items-center justify-center shrink-0 relative overflow-hidden">
+          <div className={`h-32 w-32 rounded-2xl border-2 flex items-center justify-center shrink-0 relative overflow-hidden ${isRecruiter ? "bg-[#FFFFFF] border-[#0D0D0D]/15 shadow-lg" : "bg-primary border-border shadow-2xl"}`}>
              <span className="text-5xl font-black text-light opacity-50">{recruiter.name?.charAt(0) || "R"}</span>
-             <div className="absolute inset-0 shadow-[inset_0_0_20px_rgba(170,255,0,0.1)] rounded-2xl"></div>
+             {!isRecruiter && <div className="absolute inset-0 shadow-[inset_0_0_20px_rgba(170,255,0,0.1)] rounded-2xl"></div>}
           </div>
 
           {/* Details */}
@@ -170,7 +170,15 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
                  <p className="text-accent font-medium mt-1">Senior Technical Recruiter</p>
                </div>
                <div className="flex items-center gap-4">
-                 <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold tracking-wider uppercase border ${recruiter.status === 'ACTIVE' ? 'bg-accent/10 text-accent border-accent/20' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+                 <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold tracking-wider uppercase border ${
+                   isRecruiter
+                     ? recruiter.status === 'ACTIVE'
+                       ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                       : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                     : recruiter.status === 'ACTIVE'
+                       ? 'bg-accent/10 text-accent border-accent/20'
+                       : 'bg-red-900/20 text-red-400 border-red-800/30'
+                 }`}>
                    {recruiter.status}
                  </span>
                  <button
@@ -210,14 +218,14 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
           <span className="text-2xl font-black text-accent">₹{(stats.commissionEarned || 0).toLocaleString('en-IN')}</span>
         </div>
         <div className="bg-primary-lighter rounded-2xl border border-border p-5 shadow-lg flex flex-col justify-center relative overflow-hidden">
-          <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-green-500/5 blur-xl pointer-events-none"></div>
+          {!isRecruiter && <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-green-500/5 blur-xl pointer-events-none"></div>}
           <span className="text-[10px] font-bold text-muted uppercase tracking-wider mb-1">Commission Received</span>
-          <span className="text-2xl font-black text-green-400">₹{(stats.commissionReceived || 0).toLocaleString('en-IN')}</span>
+          <span className={`text-2xl font-black ${isRecruiter ? "text-[#0D0D0D]" : "text-green-400"}`}>₹{(stats.commissionReceived || 0).toLocaleString('en-IN')}</span>
         </div>
         <div className="bg-primary-lighter rounded-2xl border border-border p-5 shadow-lg flex flex-col justify-center relative overflow-hidden">
-          <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-orange-500/5 blur-xl pointer-events-none"></div>
+          {!isRecruiter && <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-orange-500/5 blur-xl pointer-events-none"></div>}
           <span className="text-[10px] font-bold text-muted uppercase tracking-wider mb-1">Total Lifetime Earned</span>
-          <span className="text-2xl font-black text-purple-400">₹{(stats.totalLifetimeEarned || 0).toLocaleString('en-IN')}</span>
+          <span className={`text-2xl font-black ${isRecruiter ? "text-[#0D0D0D]" : "text-purple-400"}`}>₹{(stats.totalLifetimeEarned || 0).toLocaleString('en-IN')}</span>
         </div>
       </div>
 
@@ -251,7 +259,15 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
               </div>
               <div className="flex justify-between items-center border-b border-border/50 pb-2">
                 <span className="text-xs font-medium text-muted uppercase tracking-wider">Agreement Signed</span>
-                <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${recruiter.agreementSigned ? 'bg-accent/10 text-accent border-accent/20' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+                <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
+                  isRecruiter
+                    ? recruiter.agreementSigned
+                      ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                      : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                    : recruiter.agreementSigned
+                      ? 'bg-accent/10 text-accent border-accent/20'
+                      : 'bg-red-900/20 text-red-400 border-red-800/30'
+                }`}>
                   {recruiter.agreementSigned ? 'Yes' : 'No'}
                 </span>
               </div>
@@ -265,8 +281,8 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
               </div>
 
               {recruiter.agreementExpiryDate && new Date(recruiter.agreementExpiryDate) < new Date(new Date().setDate(new Date().getDate() + 30)) && (
-                <div className="mt-4 p-3 bg-red-900/20 border border-red-500/50 rounded-lg">
-                  <p className="text-xs font-bold text-red-400 flex items-center gap-2">
+                <div className={`mt-4 p-3 rounded-lg border ${isRecruiter ? "bg-[#D91035]/10 border-[#D91035]/30" : "bg-red-900/20 border-red-500/50"}`}>
+                  <p className={`text-xs font-bold flex items-center gap-2 ${isRecruiter ? "text-[#D91035]" : "text-red-400"}`}>
                     <ShieldAlert className="w-4 h-4" />
                     {new Date(recruiter.agreementExpiryDate) < new Date() ? 'Agreement Expired' : 'Agreement expiring within 30 days'}
                   </p>
@@ -295,7 +311,7 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
                </div>
                <div className="flex justify-between items-center bg-primary/30 p-3 rounded-lg border border-border/50">
                  <span className="text-sm font-medium text-muted">Candidates Joined</span>
-                 <span className="text-sm font-bold text-green-400">{stats.joined}</span>
+                 <span className={`text-sm font-bold ${isRecruiter ? "text-[#0D0D0D]" : "text-green-400"}`}>{stats.joined}</span>
                </div>
                <div className="pt-2 border-t border-border">
                  <div className="flex justify-between items-center p-2">
@@ -318,10 +334,10 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
              <div className="space-y-3">
                {recruiter.linkedinUrl ? (
                  <a href={recruiter.linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-primary/50 border border-border/50 rounded-xl hover:border-accent/30 hover:bg-primary transition-all group">
-                   <div className="h-8 w-8 rounded-full bg-blue-900/20 flex items-center justify-center border border-blue-800/30">
-                     <UserPlus className="w-4 h-4 text-blue-400 group-hover:scale-110 transition-transform" />
+                   <div className={`h-8 w-8 rounded-full flex items-center justify-center border ${isRecruiter ? "bg-[#F5F5F5] border-[#0D0D0D]/15" : "bg-blue-900/20 border-blue-800/30"}`}>
+                     <UserPlus className={`w-4 h-4 group-hover:scale-110 transition-transform ${isRecruiter ? "text-[#D91035]" : "text-blue-400"}`} />
                    </div>
-                   <span className="text-sm font-medium text-light group-hover:text-white">LinkedIn Profile</span>
+                   <span className={`text-sm font-medium text-light ${isRecruiter ? "group-hover:text-[#D91035]" : "group-hover:text-white"}`}>LinkedIn Profile</span>
                  </a>
                ) : (
                  <div className="flex items-center gap-3 p-3 bg-primary/20 border border-border/30 rounded-xl opacity-50">
@@ -337,7 +353,7 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
                    <div className="h-8 w-8 rounded-full bg-accent/10 flex items-center justify-center border border-accent/20">
                      <FileText className="w-4 h-4 text-accent group-hover:scale-110 transition-transform" />
                    </div>
-                   <span className="text-sm font-medium text-light group-hover:text-white">View Resume</span>
+                   <span className={`text-sm font-medium text-light ${isRecruiter ? "group-hover:text-[#D91035]" : "group-hover:text-white"}`}>View Resume</span>
                  </a>
                ) : (
                  <div className="flex items-center gap-3 p-3 bg-primary/20 border border-border/30 rounded-xl opacity-50">
@@ -350,10 +366,10 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
 
                {recruiter.whatsappNumber ? (
                  <a href={`https://wa.me/${recruiter.whatsappNumber.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-primary/50 border border-border/50 rounded-xl hover:border-accent/30 hover:bg-primary transition-all group">
-                   <div className="h-8 w-8 rounded-full bg-green-900/20 flex items-center justify-center border border-green-800/30">
-                     <Phone className="w-4 h-4 text-green-400 group-hover:scale-110 transition-transform" />
+                   <div className={`h-8 w-8 rounded-full flex items-center justify-center border ${isRecruiter ? "bg-[#F5F5F5] border-[#0D0D0D]/15" : "bg-green-900/20 border-green-800/30"}`}>
+                     <Phone className={`w-4 h-4 group-hover:scale-110 transition-transform ${isRecruiter ? "text-[#D91035]" : "text-green-400"}`} />
                    </div>
-                   <span className="text-sm font-medium text-light group-hover:text-white">WhatsApp Contact</span>
+                   <span className={`text-sm font-medium text-light ${isRecruiter ? "group-hover:text-[#D91035]" : "group-hover:text-white"}`}>WhatsApp Contact</span>
                  </a>
                ) : (
                  <div className="flex items-center gap-3 p-3 bg-primary/20 border border-border/30 rounded-xl opacity-50">
@@ -490,18 +506,26 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
                <div>
                  <span className="text-xs font-medium text-muted">Account Status</span>
                  <p className="mt-1">
-                   <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${recruiter.status === 'ACTIVE' ? 'bg-accent/10 text-accent border-accent/20' : 'bg-red-900/20 text-red-400 border-red-800/30'}`}>
+                   <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
+                     isRecruiter
+                       ? recruiter.status === 'ACTIVE'
+                         ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                         : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                       : recruiter.status === 'ACTIVE'
+                         ? 'bg-accent/10 text-accent border-accent/20'
+                         : 'bg-red-900/20 text-red-400 border-red-800/30'
+                   }`}>
                      {recruiter.status}
                    </span>
                  </p>
                </div>
                <div>
                  <span className="text-xs font-medium text-muted">Email Verified</span>
-                 <p className="text-sm font-bold text-green-400 mt-1 flex items-center gap-1"><CheckCircle className="w-3 h-3" /> Yes</p>
+                 <p className={`text-sm font-bold mt-1 flex items-center gap-1 ${isRecruiter ? "text-[#0D0D0D]" : "text-green-400"}`}><CheckCircle className="w-3 h-3" /> Yes</p>
                </div>
                <div>
                  <span className="text-xs font-medium text-muted">Mobile Verified</span>
-                 <p className="text-sm font-bold text-green-400 mt-1 flex items-center gap-1"><CheckCircle className="w-3 h-3" /> Yes</p>
+                 <p className={`text-sm font-bold mt-1 flex items-center gap-1 ${isRecruiter ? "text-[#0D0D0D]" : "text-green-400"}`}><CheckCircle className="w-3 h-3" /> Yes</p>
                </div>
              </div>
           </div>
@@ -534,7 +558,15 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
                       <td className="whitespace-nowrap px-6 py-4 text-center text-sm text-muted">{item.placementDate}</td>
                       <td className="whitespace-nowrap px-6 py-4 text-center text-sm font-bold text-accent">₹{(item.amount || 0).toLocaleString('en-IN')}</td>
                       <td className="whitespace-nowrap px-6 py-4 text-center">
-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${item.status === 'PAID' ? 'bg-green-900/20 text-green-400 border-green-800/30' : 'bg-orange-900/20 text-orange-400 border-orange-800/30'}`}>
+                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
+                          isRecruiter
+                            ? item.status === 'PAID'
+                              ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                              : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
+                            : item.status === 'PAID'
+                              ? 'bg-green-900/20 text-green-400 border-green-800/30'
+                              : 'bg-orange-900/20 text-orange-400 border-orange-800/30'
+                        }`}>
                           {item.status}
                         </span>
                       </td>
@@ -737,14 +769,22 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
               </div>
 
               {saveMessage && (
-                <div className={`p-3 rounded-lg text-sm font-bold text-center ${saveMessage.includes('successfully') ? 'bg-green-900/20 text-green-400' : 'bg-red-900/20 text-red-400'}`}>
+                <div className={`p-3 rounded-lg text-sm font-bold text-center border ${
+                  isRecruiter
+                    ? saveMessage.includes('successfully')
+                      ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
+                      : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/30'
+                    : saveMessage.includes('successfully')
+                      ? 'bg-green-900/20 text-green-400 border-transparent'
+                      : 'bg-red-900/20 text-red-400 border-transparent'
+                }`}>
                   {saveMessage}
                 </div>
               )}
 
             </form>
 
-            <div className="p-6 border-t border-border flex justify-end gap-3 bg-primary-lighter/50 shrink-0 rounded-b-2xl">
+            <div className={`p-6 border-t border-border flex justify-end gap-3 shrink-0 rounded-b-2xl ${isRecruiter ? "bg-[#F5F5F5]" : "bg-primary-lighter/50"}`}>
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
@@ -756,7 +796,9 @@ export default function ProfileClientView({ recruiter, stats }: { recruiter: any
                 type="submit"
                 form="edit-profile-form"
                 disabled={isSaving}
-                className="px-4 py-2 rounded-lg text-sm font-bold bg-accent text-primary hover:bg-accent/90 transition-colors disabled:opacity-50 flex items-center gap-2"
+                className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors disabled:opacity-50 flex items-center gap-2 ${
+                  isRecruiter ? "bg-[#D91035] text-[#FFFFFF] hover:brightness-90" : "bg-accent text-primary hover:bg-accent/90"
+                }`}
               >
                 {isSaving ? "Saving..." : "Save Changes"}
               </button>

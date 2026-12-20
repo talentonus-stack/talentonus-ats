@@ -15,7 +15,8 @@ interface Notification {
   actionUrl?: string | null
 }
 
-export default function RecruiterNotifications({ isAdmin = false }: { isAdmin?: boolean }) {
+export default function RecruiterNotifications({ isAdmin = false, isRecruiter = false }: { isAdmin?: boolean; isRecruiter?: boolean }) {
+  const useBrandTheme = isAdmin || isRecruiter
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -77,15 +78,15 @@ export default function RecruiterNotifications({ isAdmin = false }: { isAdmin?: 
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={`relative p-2 rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 group ${
-          isAdmin
+          useBrandTheme
             ? "bg-[#FFFFFF] border-[#0D0D0D]/15 hover:border-[#D91035] focus:ring-[#D91035] focus:ring-offset-[#F5F5F5] shadow-sm"
             : "bg-primary border-border hover:border-accent focus:ring-accent focus:ring-offset-primary"
         }`}
       >
-        <Bell className={`w-5 h-5 transition-colors ${isAdmin ? "text-[#676767] group-hover:text-[#0D0D0D]" : "text-muted group-hover:text-light"}`} />
+        <Bell className={`w-5 h-5 transition-colors ${useBrandTheme ? "text-[#676767] group-hover:text-[#0D0D0D]" : "text-muted group-hover:text-light"}`} />
         {notifications.length > 0 && (
           <span className={`absolute top-0 right-0 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold rounded-full -translate-y-1/4 translate-x-1/4 ${
-            isAdmin ? "text-[#F5F5F5] bg-[#D91035]" : "text-primary bg-accent"
+            useBrandTheme ? "text-[#F5F5F5] bg-[#D91035]" : "text-primary bg-accent"
           }`}>
             {notifications.length}
           </span>
@@ -95,15 +96,15 @@ export default function RecruiterNotifications({ isAdmin = false }: { isAdmin?: 
       {/* Dropdown Panel */}
       {isOpen && (
         <div className={`absolute right-0 mt-2 w-80 sm:w-96 rounded-xl shadow-2xl z-50 overflow-hidden flex flex-col max-h-[80vh] border ${
-          isAdmin ? "bg-[#FFFFFF] border-[#0D0D0D]/15" : "bg-primary-lighter border-border"
+          useBrandTheme ? "bg-[#FFFFFF] border-[#0D0D0D]/15" : "bg-primary-lighter border-border"
         }`}>
           <div className={`p-4 border-b flex items-center justify-between ${
-            isAdmin ? "border-[#0D0D0D]/10 bg-[#F5F5F5]" : "border-border bg-primary/50"
+            useBrandTheme ? "border-[#0D0D0D]/10 bg-[#F5F5F5]" : "border-border bg-primary/50"
           }`}>
-            <h3 className={`font-semibold flex items-center gap-2 ${isAdmin ? "text-[#0D0D0D]" : "text-light"}`}>
+            <h3 className={`font-semibold flex items-center gap-2 ${useBrandTheme ? "text-[#0D0D0D]" : "text-light"}`}>
               Notifications
               <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                isAdmin ? "bg-[#D91035]/10 text-[#D91035]" : "bg-accent/20 text-accent"
+                useBrandTheme ? "bg-[#D91035]/10 text-[#D91035]" : "bg-accent/20 text-accent"
               }`}>
                 {notifications.length} New
               </span>
@@ -121,7 +122,7 @@ export default function RecruiterNotifications({ isAdmin = false }: { isAdmin?: 
                 const isError = notif.type === "ERROR"
                 const isSuccess = notif.type === "SUCCESS"
 
-                const cardClass = isAdmin
+                const cardClass = useBrandTheme
                   ? isError
                     ? 'bg-[#FFFFFF] border-[#D91035]/35 hover:border-[#D91035]'
                     : isSuccess
@@ -134,7 +135,7 @@ export default function RecruiterNotifications({ isAdmin = false }: { isAdmin?: 
                       : 'bg-primary border-border hover:border-accent/50'
 
                 const renderNotifIcon = () => {
-                  if (isAdmin) {
+                  if (useBrandTheme) {
                     if (isError) return <AlertCircle className="w-4 h-4 text-[#D91035]" />
                     if (isSuccess) return <CheckCircle className="w-4 h-4 text-[#D91035]" />
                     return <Info className="w-4 h-4 text-[#676767]" />
@@ -162,18 +163,18 @@ export default function RecruiterNotifications({ isAdmin = false }: { isAdmin?: 
                             </div>
                             <div className="flex-1 pr-2">
                               <p className={`text-sm transition-colors ${
-                                isAdmin
+                                useBrandTheme
                                   ? "text-[#0D0D0D] group-hover:text-[#D91035]"
                                   : `${isError ? 'text-red-100' : 'text-light'} group-hover:text-accent`
                               }`}>
                                 {notif.message}
                               </p>
                               <div className="flex items-center gap-2 mt-1">
-                                <p className={`text-xs opacity-70 ${isAdmin ? "text-[#676767]" : "text-muted"}`}>
+                                <p className={`text-xs opacity-70 ${useBrandTheme ? "text-[#676767]" : "text-muted"}`}>
                                   {new Date(notif.createdAt).toLocaleString()}
                                 </p>
                                 <span className={`flex items-center gap-1 text-[10px] opacity-0 group-hover:opacity-100 transition-opacity ${
-                                  isAdmin ? "text-[#D91035]" : "text-accent"
+                                  useBrandTheme ? "text-[#D91035]" : "text-accent"
                                 }`}>
                                   <ExternalLink className="w-3 h-3" /> View
                                 </span>
@@ -188,11 +189,11 @@ export default function RecruiterNotifications({ isAdmin = false }: { isAdmin?: 
                           </div>
                           <div>
                             <p className={`text-sm ${
-                              isAdmin ? "text-[#0D0D0D]" : (isError ? 'text-red-100' : 'text-light')
+                              useBrandTheme ? "text-[#0D0D0D]" : (isError ? 'text-red-100' : 'text-light')
                             }`}>
                               {notif.message}
                             </p>
-                            <p className={`text-xs mt-1 opacity-70 ${isAdmin ? "text-[#676767]" : "text-muted"}`}>
+                            <p className={`text-xs mt-1 opacity-70 ${useBrandTheme ? "text-[#676767]" : "text-muted"}`}>
                               {new Date(notif.createdAt).toLocaleString()}
                             </p>
                           </div>

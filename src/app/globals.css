@@ -118,8 +118,9 @@ input[type="date"] {
   padding-right: 2.5rem !important;
 }
 
-/* Admin Portal Scoped Talentonus Theme */
-[data-portal="admin"] {
+/* Admin & Recruiter Portal Scoped Talentonus Theme */
+[data-portal="admin"],
+[data-portal="recruiter"] {
   --color-primary: #F5F5F5;
   --color-primary-light: #FFFFFF;
   --color-primary-lighter: #FFFFFF;
@@ -134,55 +135,73 @@ input[type="date"] {
 
 [data-portal="admin"] input,
 [data-portal="admin"] select,
-[data-portal="admin"] textarea {
+[data-portal="admin"] textarea,
+[data-portal="recruiter"] input,
+[data-portal="recruiter"] select,
+[data-portal="recruiter"] textarea {
   background-color: #FFFFFF;
   color: #0D0D0D;
   border: 1px solid rgba(13, 13, 13, 0.16);
 }
 
 [data-portal="admin"] input::placeholder,
-[data-portal="admin"] textarea::placeholder {
+[data-portal="admin"] textarea::placeholder,
+[data-portal="recruiter"] input::placeholder,
+[data-portal="recruiter"] textarea::placeholder {
   color: #676767;
 }
 
-[data-portal="admin"] select {
+[data-portal="admin"] select,
+[data-portal="recruiter"] select {
   background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23676767' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
 }
 
-[data-portal="admin"] input[type="date"] {
+[data-portal="admin"] input[type="date"],
+[data-portal="recruiter"] input[type="date"] {
   background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23676767' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'%3E%3C/rect%3E%3Cline x1='16' y1='2' x2='16' y2='6'%3E%3C/line%3E%3Cline x1='8' y1='2' x2='8' y2='6'%3E%3C/line%3E%3Cline x1='3' y1='10' x2='21' y2='10'%3E%3C/line%3E%3C/svg%3E");
 }
 
 [data-portal="admin"] ::-webkit-scrollbar-track,
-[data-portal="admin"]::-webkit-scrollbar-track {
+[data-portal="admin"]::-webkit-scrollbar-track,
+[data-portal="recruiter"] ::-webkit-scrollbar-track,
+[data-portal="recruiter"]::-webkit-scrollbar-track {
   background: #F5F5F5;
 }
 
 [data-portal="admin"] ::-webkit-scrollbar-thumb,
-[data-portal="admin"]::-webkit-scrollbar-thumb {
+[data-portal="admin"]::-webkit-scrollbar-thumb,
+[data-portal="recruiter"] ::-webkit-scrollbar-thumb,
+[data-portal="recruiter"]::-webkit-scrollbar-thumb {
   background: rgba(13, 13, 13, 0.2);
 }
 
 [data-portal="admin"] ::-webkit-scrollbar-thumb:hover,
-[data-portal="admin"]::-webkit-scrollbar-thumb:hover {
+[data-portal="admin"]::-webkit-scrollbar-thumb:hover,
+[data-portal="recruiter"] ::-webkit-scrollbar-thumb:hover,
+[data-portal="recruiter"]::-webkit-scrollbar-thumb:hover {
   background: #676767;
 }
 
-[data-portal="admin"] [data-status-badge] {
+[data-portal="admin"] [data-status-badge],
+[data-portal="recruiter"] [data-status-badge] {
   background-color: #F5F5F5;
   color: #0D0D0D;
   border-color: rgba(13, 13, 13, 0.16);
 }
 
 [data-portal="admin"] [data-status-badge="SELECTED"],
-[data-portal="admin"] [data-status-badge="JOINED"] {
+[data-portal="admin"] [data-status-badge="JOINED"],
+[data-portal="recruiter"] [data-status-badge="SELECTED"],
+[data-portal="recruiter"] [data-status-badge="JOINED"] {
   background-color: rgba(217, 16, 53, 0.1);
   color: #D91035;
   border-color: rgba(217, 16, 53, 0.25);
 }
 
 [data-portal="admin"] [data-status-badge="REJECTED"],
-[data-portal="admin"] [data-status-badge="BACKED_OUT"] {
+[data-portal="admin"] [data-status-badge="BACKED_OUT"],
+[data-portal="recruiter"] [data-status-badge="REJECTED"],
+[data-portal="recruiter"] [data-status-badge="BACKED_OUT"] {
   background-color: rgba(13, 13, 13, 0.08);
   color: #676767;
   border-color: rgba(13, 13, 13, 0.16);

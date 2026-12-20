@@ -59,43 +59,40 @@ export default function RecruiterLoginPage() {
   }
 
   return (
-    <div className="flex h-screen items-center justify-center bg-primary relative overflow-hidden">
-      {/* Background glow effects */}
-      <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-accent opacity-10 rounded-full blur-[120px] pointer-events-none"></div>
-      <div className="absolute bottom-1/4 left-1/4 w-96 h-96 bg-purple-600 opacity-5 rounded-full blur-[120px] pointer-events-none"></div>
-
+    <div data-portal="recruiter" className="flex h-screen items-center justify-center bg-[#F5F5F5] px-4 relative overflow-hidden">
       <div className="w-full max-w-md animate-fade-in z-10">
-        <div className="glass rounded-2xl p-10 shadow-2xl">
+        <div className="rounded-2xl bg-[#FFFFFF] border border-[#0D0D0D]/10 p-10 shadow-xl">
           <div className="flex justify-center mb-2">
              <Image
-                src="/logo.png"
+                src="/admin/talentonus-logo.png"
                 alt="Talentonus Logo"
-                width={240}
-                height={96}
-                className="brightness-0 invert opacity-90 object-contain"
+                width={1024}
+                height={576}
+                className="w-full max-w-[260px] h-auto object-contain"
+                priority
              />
           </div>
-          <p className="mb-8 text-center text-sm font-medium tracking-widest uppercase text-accent">Recruiter Portal</p>
+          <p className="mb-8 text-center text-sm font-medium tracking-widest uppercase text-[#D91035]">Recruiter Portal</p>
 
-          {error && <div className="mb-6 p-3 rounded-lg bg-red-900/30 border border-red-800 text-red-400 text-sm text-center">{error}</div>}
+          {error && <div className="mb-6 p-3 rounded-lg bg-[#D91035]/10 border border-[#D91035]/30 text-[#D91035] text-sm text-center">{error}</div>}
 
           {resetMode ? (
             resetSuccess ? (
               <div className="text-center space-y-6 animate-fade-in">
                 <div className="flex justify-center">
-                  <div className="bg-accent/10 p-3 rounded-full border border-accent/20">
-                    <CheckCircle2 className="w-8 h-8 text-accent" />
+                  <div className="bg-[#D91035]/10 p-3 rounded-full border border-[#D91035]/25">
+                    <CheckCircle2 className="w-8 h-8 text-[#D91035]" />
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-light mb-2">Request Submitted</h3>
-                  <p className="text-sm text-muted">
+                  <h3 className="text-lg font-bold text-[#0D0D0D] mb-2">Request Submitted</h3>
+                  <p className="text-sm text-[#676767]">
                     Your password reset request has been submitted successfully. An administrator will review your request and update your password.
                   </p>
                 </div>
                 <button
                   onClick={() => { setResetMode(false); setResetSuccess(false); setEmail(""); }}
-                  className="w-full rounded-lg border border-border bg-primary px-4 py-3 text-sm font-medium text-light hover:border-accent hover:text-accent transition-all duration-200"
+                  className="w-full rounded-lg border border-[#0D0D0D]/15 bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#0D0D0D] hover:border-[#D91035] hover:text-[#D91035] transition-all duration-200"
                 >
                   Return to Login
                 </button>
@@ -103,30 +100,30 @@ export default function RecruiterLoginPage() {
             ) : (
               <form onSubmit={handleResetRequest} className="space-y-5 animate-fade-in">
                 <div>
-                  <label className="block text-xs font-medium text-muted uppercase tracking-wider mb-2">Email Address</label>
+                  <label className="block text-xs font-medium text-[#676767] uppercase tracking-wider mb-2">Email Address</label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="block w-full rounded-lg bg-primary-lighter border border-border px-4 py-3 text-sm text-light placeholder-muted focus:border-accent focus:ring-1 focus:ring-accent transition-all duration-200"
+                    className="block w-full rounded-lg bg-[#FFFFFF] border border-[#0D0D0D]/15 px-4 py-3 text-sm text-[#0D0D0D] placeholder-[#676767] focus:border-[#D91035] focus:ring-1 focus:ring-[#D91035] transition-all duration-200"
                     placeholder="recruiter@example.com"
                   />
-                  <p className="mt-2 text-xs text-muted">Enter your registered email address to request a password reset.</p>
+                  <p className="mt-2 text-xs text-[#676767]">Enter your registered email address to request a password reset.</p>
                 </div>
 
                 <div className="pt-2 flex flex-col gap-3">
                   <button
                     type="submit"
                     disabled={isResetting}
-                    className="w-full rounded-lg bg-accent px-4 py-3 text-sm font-bold text-primary hover:bg-accent-hover hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)] transition-all duration-200 disabled:opacity-70"
+                    className="w-full rounded-lg bg-[#D91035] px-4 py-3 text-sm font-bold text-[#FFFFFF] hover:brightness-90 transition-all duration-200 disabled:opacity-70"
                   >
                     {isResetting ? "Submitting..." : "Submit Request"}
                   </button>
                   <button
                     type="button"
                     onClick={() => { setResetMode(false); setError(""); }}
-                    className="w-full rounded-lg border border-border bg-primary px-4 py-3 text-sm font-medium text-light hover:border-accent hover:text-accent transition-all duration-200"
+                    className="w-full rounded-lg border border-[#0D0D0D]/15 bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#0D0D0D] hover:border-[#D91035] hover:text-[#D91035] transition-all duration-200"
                   >
                     Cancel
                   </button>
@@ -136,30 +133,30 @@ export default function RecruiterLoginPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5 animate-fade-in">
               <div>
-                <label className="block text-xs font-medium text-muted uppercase tracking-wider mb-2">Email Address</label>
+                <label className="block text-xs font-medium text-[#676767] uppercase tracking-wider mb-2">Email Address</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full rounded-lg bg-primary-lighter border border-border px-4 py-3 text-light placeholder-muted focus:border-accent focus:ring-1 focus:ring-accent transition-all duration-200"
+                  className="block w-full rounded-lg bg-[#FFFFFF] border border-[#0D0D0D]/15 px-4 py-3 text-[#0D0D0D] placeholder-[#676767] focus:border-[#D91035] focus:ring-1 focus:ring-[#D91035] transition-all duration-200"
                   placeholder="recruiter@example.com"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted uppercase tracking-wider mb-2">Password</label>
+                <label className="block text-xs font-medium text-[#676767] uppercase tracking-wider mb-2">Password</label>
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full rounded-lg bg-primary-lighter border border-border px-4 py-3 text-light placeholder-muted focus:border-accent focus:ring-1 focus:ring-accent transition-all duration-200"
+                  className="block w-full rounded-lg bg-[#FFFFFF] border border-[#0D0D0D]/15 px-4 py-3 text-[#0D0D0D] placeholder-[#676767] focus:border-[#D91035] focus:ring-1 focus:ring-[#D91035] transition-all duration-200"
                   placeholder="••••••••"
                 />
               </div>
 
               <div className="flex items-center justify-end">
-                <a href="#" className="text-xs text-muted hover:text-accent transition-colors" onClick={(e) => { e.preventDefault(); setResetMode(true); setError(""); }}>
+                <a href="#" className="text-xs text-[#676767] hover:text-[#D91035] transition-colors" onClick={(e) => { e.preventDefault(); setResetMode(true); setError(""); }}>
                   Forgot password?
                 </a>
               </div>
@@ -167,10 +164,10 @@ export default function RecruiterLoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="mt-6 w-full flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3 text-primary font-bold hover:bg-accent-hover hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)] transition-all duration-200 disabled:opacity-70 disabled:hover:scale-100 disabled:hover:shadow-none"
+                className="mt-6 w-full flex items-center justify-center gap-2 rounded-lg bg-[#D91035] px-4 py-3 text-[#FFFFFF] font-bold hover:brightness-90 transition-all duration-200 disabled:opacity-70"
               >
                 {isLoading ? (
-                  <span className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
+                  <span className="w-5 h-5 border-2 border-[#FFFFFF] border-t-transparent rounded-full animate-spin"></span>
                 ) : (
                   "Sign In to Portal"
                 )}

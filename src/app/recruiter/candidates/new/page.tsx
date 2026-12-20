@@ -21,5 +21,5 @@ export default async function NewCandidatePage({ searchParams }: { searchParams:
     console.error("Failed to load active jobs", e)
   }
 
-  return <NewCandidateClientForm activeJobs={activeJobs} jobId={jobId} />
+  return <NewCandidateClientForm activeJobs={activeJobs} jobId={jobId} isRecruiter={(session.user as { role?: string }).role === "RECRUITER"} />
 }

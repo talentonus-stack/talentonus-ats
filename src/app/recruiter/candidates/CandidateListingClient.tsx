@@ -52,7 +52,7 @@ const STAGES = [
   "JOINED"
 ]
 
-function CandidateListingInner({ candidates }: { candidates: Candidate[] }) {
+function CandidateListingInner({ candidates, isRecruiter = false }: { candidates: Candidate[]; isRecruiter?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const candidateIdQuery = searchParams.get("candidateId")
@@ -228,9 +228,9 @@ function CandidateListingInner({ candidates }: { candidates: Candidate[] }) {
           <div className="bg-primary-lighter rounded-2xl shadow-2xl border border-border w-full max-w-3xl flex flex-col relative overflow-hidden max-h-[85vh]">
 
             {/* Modal Header */}
-            <div className="flex justify-between items-start p-4 sm:p-6 border-b border-border bg-primary/30 shrink-0">
+            <div className={`flex justify-between items-start p-4 sm:p-6 border-b border-border shrink-0 ${isRecruiter ? "bg-[#FFFFFF]" : "bg-primary/30"}`}>
               <div className="flex gap-4 items-center">
-                <div className="h-12 w-12 rounded-full bg-accent/20 flex items-center justify-center border border-accent/30 shadow-[0_0_10px_rgba(170,255,0,0.15)]">
+                <div className={`h-12 w-12 rounded-full flex items-center justify-center border ${isRecruiter ? "bg-[#D91035]/10 border-[#D91035]/25" : "bg-accent/20 border-accent/30 shadow-[0_0_10px_rgba(170,255,0,0.15)]"}`}>
                   <User className="h-6 w-6 text-accent" />
                 </div>
                 <div>
@@ -253,20 +253,22 @@ function CandidateListingInner({ candidates }: { candidates: Candidate[] }) {
 
               {/* Candidate Update Requests Section */}
               {selectedCandidate.updateRequests && selectedCandidate.updateRequests.length > 0 && (
-                <div className="p-4 sm:p-6 bg-orange-900/5 border-b border-orange-900/20">
-                  <div className="inline-flex items-center gap-1.5 bg-orange-900/20 text-orange-400 border border-orange-800/30 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-3">
+                <div className={`p-4 sm:p-6 border-b ${isRecruiter ? "bg-[#F5F5F5] border-[#D91035]/20" : "bg-orange-900/5 border-orange-900/20"}`}>
+                  <div className={`inline-flex items-center gap-1.5 border px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-3 ${
+                    isRecruiter ? "bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25" : "bg-orange-900/20 text-orange-400 border-orange-800/30"
+                  }`}>
                     <AlertCircle className="h-3 w-3" />
                     Pending Action Required
                   </div>
                   <div className="space-y-4">
                     {selectedCandidate.updateRequests.map((req) => (
-                      <div key={req.id} className="bg-primary-lighter rounded-md border border-orange-900/30 p-4 shadow-sm relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-1 h-full bg-orange-500"></div>
+                      <div key={req.id} className={`bg-primary-lighter rounded-md border p-4 shadow-sm relative overflow-hidden ${isRecruiter ? "border-[#D91035]/25" : "border-orange-900/30"}`}>
+                        <div className={`absolute top-0 left-0 w-1 h-full ${isRecruiter ? "bg-[#D91035]" : "bg-orange-500"}`}></div>
                         <div className="flex justify-between items-start mb-2 pl-2">
                           <div className="flex items-center gap-2">
                             <span className="text-[10px] text-muted">Requested by {req.requestedBy?.name || 'Admin'}</span>
                             <span className="text-[10px] text-muted">•</span>
-                            <span className={`text-[10px] font-bold tracking-wider uppercase ${req.priority === 'HIGH' ? 'text-red-400' : 'text-muted'}`}>
+                            <span className={`text-[10px] font-bold tracking-wider uppercase ${req.priority === 'HIGH' ? (isRecruiter ? 'text-[#D91035]' : 'text-red-400') : 'text-muted'}`}>
                               {req.priority === 'HIGH' ? 'High' : 'Normal'}
                             </span>
                           </div>
@@ -276,7 +278,7 @@ function CandidateListingInner({ candidates }: { candidates: Candidate[] }) {
 
                         <div className="pl-2">
                           {resolveError[req.id] && (
-                            <p className="text-xs text-red-400 mb-2 font-medium">{resolveError[req.id]}</p>
+                            <p className={`text-xs mb-2 font-medium ${isRecruiter ? "text-[#D91035]" : "text-red-400"}`}>{resolveError[req.id]}</p>
                           )}
                           <textarea
                             value={responseTextMap[req.id] || ""}
@@ -290,7 +292,9 @@ function CandidateListingInner({ candidates }: { candidates: Candidate[] }) {
                             <button
                               onClick={() => handleResolveRequest(req.id)}
                               disabled={resolvingRequestId === req.id || !(responseTextMap[req.id] || "").trim()}
-                              className="px-3 py-1.5 bg-accent text-primary text-xs font-bold rounded-md hover:bg-accent-hover transition-colors disabled:opacity-50"
+                              className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors disabled:opacity-50 ${
+                                isRecruiter ? "bg-[#D91035] text-[#FFFFFF] hover:brightness-90" : "bg-accent text-primary hover:bg-accent-hover"
+                              }`}
                             >
                               {resolvingRequestId === req.id ? "Submitting..." : "Confirm Update"}
                             </button>
@@ -408,10 +412,12 @@ function CandidateListingInner({ candidates }: { candidates: Candidate[] }) {
                         if (isRejected || isBackedOut) {
                           return (
                             <div className="mb-8 ml-6 relative">
-                              <span className="absolute -left-[35px] flex items-center justify-center w-6 h-6 bg-red-900 rounded-full ring-4 ring-primary">
-                                <X className="w-3 h-3 text-red-400" />
+                              <span className={`absolute -left-[35px] flex items-center justify-center w-6 h-6 rounded-full ring-4 ring-primary ${
+                                isRecruiter ? "bg-[#D91035]/15 border border-[#D91035]/40" : "bg-red-900"
+                              }`}>
+                                <X className={`w-3 h-3 ${isRecruiter ? "text-[#D91035]" : "text-red-400"}`} />
                               </span>
-                              <h4 className="text-sm font-bold text-red-400">Application {isRejected ? 'Rejected' : 'Backed Out'}</h4>
+                              <h4 className={`text-sm font-bold ${isRecruiter ? "text-[#D91035]" : "text-red-400"}`}>Application {isRejected ? 'Rejected' : 'Backed Out'}</h4>
                               <p className="text-xs text-muted whitespace-pre-wrap">{application.statusChangeReason || (isRejected ? 'This candidate was not selected.' : 'This candidate has backed out.')}</p>
                             </div>
                           )
@@ -427,13 +433,17 @@ function CandidateListingInner({ candidates }: { candidates: Candidate[] }) {
                           let icon = null;
 
                           if (isCompleted) {
-                            dotClass = "bg-accent border-2 border-accent shadow-[0_0_10px_rgba(170,255,0,0.5)]";
+                            dotClass = isRecruiter
+                              ? "bg-[#0D0D0D] border-2 border-[#0D0D0D]"
+                              : "bg-accent border-2 border-accent shadow-[0_0_10px_rgba(170,255,0,0.5)]";
                             textClass = "text-light opacity-70";
-                            icon = <CheckCircle className="w-3 h-3 text-primary absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2" />;
+                            icon = <CheckCircle className={`w-3 h-3 absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 ${isRecruiter ? "text-[#FFFFFF]" : "text-primary"}`} />;
                           } else if (isCurrent) {
-                            dotClass = "bg-accent border-2 border-accent shadow-[0_0_15px_rgba(170,255,0,0.8)] animate-pulse";
+                            dotClass = isRecruiter
+                              ? "bg-[#D91035] border-2 border-[#D91035] animate-pulse"
+                              : "bg-accent border-2 border-accent shadow-[0_0_15px_rgba(170,255,0,0.8)] animate-pulse";
                             textClass = "text-accent font-bold";
-                            icon = <div className="w-2 h-2 bg-primary rounded-full absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2"></div>;
+                            icon = <div className={`w-2 h-2 rounded-full absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 ${isRecruiter ? "bg-[#FFFFFF]" : "bg-primary"}`}></div>;
                           }
 
                           return (
@@ -483,10 +493,10 @@ function CandidateListingInner({ candidates }: { candidates: Candidate[] }) {
   )
 }
 
-export default function CandidateListingClient({ candidates }: { candidates: Candidate[] }) {
+export default function CandidateListingClient({ candidates, isRecruiter = false }: { candidates: Candidate[]; isRecruiter?: boolean }) {
   return (
     <Suspense fallback={<div className="p-12 text-center text-muted">Loading candidates...</div>}>
-      <CandidateListingInner candidates={candidates} />
+      <CandidateListingInner candidates={candidates} isRecruiter={isRecruiter} />
     </Suspense>
   )
 }

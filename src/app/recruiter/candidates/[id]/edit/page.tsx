@@ -42,7 +42,7 @@ export default async function EditCandidatePage({ params }: { params: Promise<{ 
   return (
     <div className="animate-fade-in max-w-4xl mx-auto">
             {candidate && (
-        <NewCandidateClientForm activeJobs={jobs} jobId={jobId} existingCandidate={candidate} />
+        <NewCandidateClientForm activeJobs={jobs} jobId={jobId} existingCandidate={candidate} isRecruiter={(session.user as { role?: string }).role === "RECRUITER"} />
       )}
     </div>
   )

@@ -213,27 +213,27 @@ export default async function RecruiterDashboardPage() {
               Action Center
             </h2>
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-[#D91035]/40 transition-colors">
+              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:bg-[#FFFFFF] hover:border-[#D91035]/40 transition-colors duration-200">
                 <MessagesSquare className="w-6 h-6 text-[#D91035] mb-2" />
                 <span className="text-2xl font-black text-light">{interviewFeedbackPending}</span>
                 <span className="text-[10px] uppercase font-bold text-muted mt-1">Interview Feedback Pending</span>
               </div>
-              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-[#0D0D0D]/30 transition-colors">
+              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:bg-[#FFFFFF] hover:border-[#0D0D0D]/30 transition-colors duration-200">
                 <Users className="w-6 h-6 text-[#0D0D0D] mb-2" />
                 <span className="text-2xl font-black text-light">{candidateFollowUpsPending}</span>
                 <span className="text-[10px] uppercase font-bold text-muted mt-1">Candidate Follow-ups Pending</span>
               </div>
-              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-[#D91035]/40 transition-colors">
+              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:bg-[#FFFFFF] hover:border-[#D91035]/40 transition-colors duration-200">
                 <FileText className="w-6 h-6 text-[#D91035] mb-2" />
                 <span className="text-2xl font-black text-light">{newApplicationsReceived}</span>
                 <span className="text-[10px] uppercase font-bold text-muted mt-1">New Applications Received</span>
               </div>
-              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-[#0D0D0D]/30 transition-colors">
+              <div className="bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:bg-[#FFFFFF] hover:border-[#0D0D0D]/30 transition-colors duration-200">
                 <CheckCircle className="w-6 h-6 text-[#0D0D0D] mb-2" />
                 <span className="text-2xl font-black text-light">{offerAcceptancePending}</span>
                 <span className="text-[10px] uppercase font-bold text-muted mt-1">Offer Acceptance Pending</span>
               </div>
-              <div className="col-span-2 bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:border-[#D91035]/40 transition-colors">
+              <div className="col-span-2 bg-primary border border-border rounded-xl p-4 flex flex-col justify-center items-center text-center hover:bg-[#FFFFFF] hover:border-[#D91035]/40 transition-colors duration-200">
                 <AlertCircle className="w-6 h-6 text-[#D91035] mb-2" />
                 <span className="text-2xl font-black text-light">{updateRequestsPending}</span>
                 <span className="text-[10px] uppercase font-bold text-muted mt-1">Candidate Updates Required</span>
@@ -257,7 +257,7 @@ export default async function RecruiterDashboardPage() {
             </div>
             <div className="p-6 space-y-3">
               {priorityTasks.map((task, idx) => (
-                <div key={idx} className="bg-primary border border-border rounded-xl p-4 flex items-start justify-between gap-4 hover:border-accent/30 transition-colors">
+                <div key={idx} className="bg-primary border border-border rounded-xl p-4 flex items-start justify-between gap-4 hover:bg-[#FFFFFF] hover:border-accent/30 transition-colors duration-200">
                   <div>
                     <h4 className="text-sm font-bold text-light">{task.candidate}</h4>
                     <p className="text-xs text-muted mt-0.5">{task.job}</p>

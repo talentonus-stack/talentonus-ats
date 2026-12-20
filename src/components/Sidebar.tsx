@@ -97,7 +97,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
                   priority
                 />
               </div>
-              <span className="mt-2 text-[10px] font-medium text-[#D91035] uppercase tracking-[0.2em]">
+              <span className="mt-2 text-[10px] font-medium text-[#FFFFFF] uppercase tracking-[0.2em]">
                 Recruiter Portal
               </span>
             </>

@@ -249,9 +249,9 @@ export default function ProfileClientView({ recruiter, stats, isRecruiter = fals
                 <span className="text-xs font-medium text-muted uppercase tracking-wider">Payment Terms</span>
                 <span className="text-sm font-bold text-light">{recruiter.paymentTermsDays ? `${recruiter.paymentTermsDays} Days` : 'Not Set'}</span>
               </div>
-              <div className="flex justify-between items-center border-b border-border/50 pb-2">
-                <span className="text-xs font-medium text-muted uppercase tracking-wider">Release Condition</span>
-                <span className="text-sm font-medium text-light">{recruiter.paymentReleaseCondition || 'Not Set'}</span>
+              <div className={`flex justify-between items-center border-b border-border/50 pb-2 ${isRecruiter ? "gap-4" : ""}`}>
+                <span className={`text-xs font-medium text-muted uppercase tracking-wider ${isRecruiter ? "shrink-0" : ""}`}>Release Condition</span>
+                <span className={`text-sm font-medium text-light ${isRecruiter ? "text-right" : ""}`}>{recruiter.paymentReleaseCondition || 'Not Set'}</span>
               </div>
               <div className="flex justify-between items-center border-b border-border/50 pb-2">
                 <span className="text-xs font-medium text-muted uppercase tracking-wider">Recruiter Type</span>

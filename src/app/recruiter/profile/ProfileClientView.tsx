@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Users, CheckCircle, UserPlus, Mail, Phone, MapPin, Calendar, ShieldCheck, TrendingUp, DollarSign, FileText, Link as LinkIcon, Settings, Lock, Edit3, X, UploadCloud, File, Download , ShieldAlert, UserCheck } from "lucide-react"
+import { Users, CheckCircle, UserPlus, Mail, Phone, MapPin, Calendar, ShieldCheck, TrendingUp, DollarSign, Landmark, FileText, Link as LinkIcon, Settings, Lock, Edit3, X, UploadCloud, File, Download , ShieldAlert, UserCheck } from "lucide-react"
 import PageHeader from "@/components/PageHeader"
 
 export default function ProfileClientView({ recruiter, stats, isRecruiter = false }: { recruiter: any, stats: any, isRecruiter?: boolean }) {
@@ -224,8 +224,8 @@ export default function ProfileClientView({ recruiter, stats, isRecruiter = fals
         </div>
         <div className="bg-primary-lighter rounded-2xl border border-border p-5 shadow-lg flex flex-col justify-center relative overflow-hidden">
           {!isRecruiter && <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-orange-500/5 blur-xl pointer-events-none"></div>}
-          <span className="text-[10px] font-bold text-muted uppercase tracking-wider mb-1">Total Lifetime Earned</span>
-          <span className={`text-2xl font-black ${isRecruiter ? "text-[#0D0D0D]" : "text-purple-400"}`}>₹{(stats.totalLifetimeEarned || 0).toLocaleString('en-IN')}</span>
+          <span className={`text-[10px] font-bold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#9E0FF7]" : "text-muted"}`}>Total Lifetime Earned</span>
+          <span className={`text-2xl font-black ${isRecruiter ? "text-[#9E0FF7]" : "text-purple-400"}`}>₹{(stats.totalLifetimeEarned || 0).toLocaleString('en-IN')}</span>
         </div>
       </div>
 
@@ -435,7 +435,7 @@ export default function ProfileClientView({ recruiter, stats, isRecruiter = fals
           {/* Bank Details */}
           <div className="bg-primary-lighter rounded-2xl border border-border shadow-lg p-6">
              <h3 className="text-sm font-bold text-light uppercase tracking-wider mb-5 flex items-center gap-2 border-b border-border pb-3">
-               <DollarSign className="w-4 h-4 text-accent" /> Bank Details
+               {isRecruiter ? <Landmark className="w-4 h-4 text-accent" /> : <DollarSign className="w-4 h-4 text-accent" />} Bank Details
              </h3>
              {recruiter.bankDetails ? (
                <div className="space-y-4">

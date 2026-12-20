@@ -204,7 +204,7 @@ export default function SupportWidget({ onClose, recruiterName, isRecruiter = fa
                 <>
                   <div className="space-y-2">
                     {(searchQuery ? filteredFaqs : (showAllFaqs ? filteredFaqs : filteredFaqs.slice(0, 5))).map((faq, index) => (
-                      <div key={index} className={`border rounded-xl overflow-hidden ${isRecruiter ? "border-[#0D0D0D]/10 bg-[#FFFFFF]" : "border-border bg-primary/30"}`}>
+                      <div key={index} className={`border rounded-xl overflow-hidden ${isRecruiter ? "border-[#0D0D0D]/10 bg-[#FFFFFF] hover:border-[#D91035] transition-colors duration-200" : "border-border bg-primary/30"}`}>
                         <button
                           onClick={() => setExpandedFaqIndex(expandedFaqIndex === index ? null : index)}
                           className={`w-full text-left p-4 flex items-start justify-between transition-colors ${isRecruiter ? "hover:bg-[#F5F5F5]" : "hover:bg-primary/50"}`}

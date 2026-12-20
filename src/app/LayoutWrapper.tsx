@@ -19,9 +19,10 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   const loaderColor = isAdmin ? "#D91035" : "#AAFF00"
 
   if (isAuthPage) {
+    const authLoaderColor = pathname === "/login" ? "#D91035" : "#AAFF00"
     return (
       <>
-        <NextTopLoader color="#AAFF00" showSpinner={true} shadow="0 0 10px #AAFF00,0 0 5px #AAFF00" />
+        <NextTopLoader color={authLoaderColor} showSpinner={true} shadow={`0 0 10px ${authLoaderColor},0 0 5px ${authLoaderColor}`} />
         <main className="flex-1 overflow-y-auto">{children}</main>
       </>
     )

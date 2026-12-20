@@ -38,56 +38,52 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex h-screen items-center justify-center bg-primary relative overflow-hidden">
-      {/* Background glow effects */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-accent opacity-10 rounded-full blur-[120px] pointer-events-none"></div>
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-600 opacity-5 rounded-full blur-[120px] pointer-events-none"></div>
-
+    <div data-portal="admin" className="flex h-screen items-center justify-center bg-[#F5F5F5] px-4 relative overflow-hidden">
       <div className="w-full max-w-md animate-fade-in z-10">
-        <div className="glass rounded-2xl p-10 shadow-2xl">
+        <div className="rounded-2xl bg-[#FFFFFF] border border-[#0D0D0D]/10 p-10 shadow-xl">
           <div className="flex justify-center mb-2">
              <Image
                 src="/logo.png"
                 alt="Talentonus Logo"
                 width={240}
                 height={96}
-                className="brightness-0 invert opacity-90 object-contain"
+                className="brightness-0 opacity-95 object-contain"
              />
           </div>
-          <p className="mb-8 text-center text-sm font-medium tracking-widest uppercase text-accent">Admin Portal</p>
+          <p className="mb-8 text-center text-sm font-medium tracking-widest uppercase text-[#D91035]">Admin Portal</p>
 
-          {error && <div className="mb-6 p-3 rounded-lg bg-red-900/30 border border-red-800 text-red-400 text-sm text-center">{error}</div>}
+          {error && <div className="mb-6 p-3 rounded-lg bg-[#D91035]/10 border border-[#D91035]/30 text-[#D91035] text-sm text-center">{error}</div>}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-xs font-medium text-muted uppercase tracking-wider mb-2">Email Address</label>
+              <label className="block text-xs font-medium text-[#676767] uppercase tracking-wider mb-2">Email Address</label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="block w-full rounded-lg bg-primary-lighter border border-border px-4 py-3 text-light placeholder-muted focus:border-accent focus:ring-1 focus:ring-accent transition-all duration-200"
+                className="block w-full rounded-lg bg-[#FFFFFF] border border-[#0D0D0D]/15 px-4 py-3 text-[#0D0D0D] placeholder-[#676767] focus:border-[#D91035] focus:ring-1 focus:ring-[#D91035] transition-all duration-200"
                 placeholder="admin@talentonus.com"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-muted uppercase tracking-wider mb-2">Password</label>
+              <label className="block text-xs font-medium text-[#676767] uppercase tracking-wider mb-2">Password</label>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="block w-full rounded-lg bg-primary-lighter border border-border px-4 py-3 text-light placeholder-muted focus:border-accent focus:ring-1 focus:ring-accent transition-all duration-200"
+                className="block w-full rounded-lg bg-[#FFFFFF] border border-[#0D0D0D]/15 px-4 py-3 text-[#0D0D0D] placeholder-[#676767] focus:border-[#D91035] focus:ring-1 focus:ring-[#D91035] transition-all duration-200"
                 placeholder="••••••••"
               />
             </div>
             <button
               type="submit"
               disabled={isLoading}
-              className="mt-6 w-full flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3 text-primary font-bold hover:bg-accent-hover hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)] transition-all duration-200 disabled:opacity-70 disabled:hover:scale-100 disabled:hover:shadow-none"
+              className="mt-6 w-full flex items-center justify-center gap-2 rounded-lg bg-[#D91035] px-4 py-3 text-[#FFFFFF] font-bold hover:brightness-90 transition-all duration-200 disabled:opacity-70"
             >
               {isLoading ? (
-                <span className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
+                <span className="w-5 h-5 border-2 border-[#FFFFFF] border-t-transparent rounded-full animate-spin"></span>
               ) : (
                 "Sign In to Workspace"
               )}

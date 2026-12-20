@@ -70,7 +70,7 @@ export default function CompanyListClient({ companies, isAdmin }: { companies: C
                       <span className={`mt-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
                         isAdmin
                           ? company.status === 'ACTIVE'
-                            ? 'bg-[#26F267]/10 text-[#26F267] border-[#26F267]/50'
+                            ? 'bg-[#0A8000]/10 text-[#0A8000] border-[#0A8000]/50'
                             : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
                           : company.status === 'ACTIVE'
                             ? 'bg-accent/10 text-accent border-accent/20'

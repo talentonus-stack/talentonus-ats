@@ -78,6 +78,16 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
     }
   }
 
+  const infoCardClass = `bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm transition-colors duration-200 ${
+    isRecruiter ? "hover:border-[#D91035]" : "hover:border-border"
+  }`
+  const infoHeadingClass = `block text-[10px] font-semibold uppercase tracking-wider mb-1 ${
+    isRecruiter ? "text-[#D91035]" : "text-gray-400"
+  }`
+  const sectionHeadingClass = `block text-xs font-bold uppercase tracking-wider mb-3 ${
+    isRecruiter ? "text-[#D91035]" : "text-gray-400"
+  }`
+
   return (
     <>
       <div className="grid gap-4 grid-cols-1">
@@ -236,42 +246,42 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
             <div className="flex-1 overflow-y-auto p-6 bg-primary custom-scrollbar">
               {/* Info Cards Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
-                <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Experience</span>
+                <div className={infoCardClass}>
+                  <span className={infoHeadingClass}>Experience</span>
                   <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.experience || "N/A"}</p>
                 </div>
-                <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Salary</span>
+                <div className={infoCardClass}>
+                  <span className={infoHeadingClass}>Salary</span>
                   <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.salaryRange ? formatSalary(selectedJob.salaryRange) : "N/A"}</p>
                 </div>
-                <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Employment Type</span>
+                <div className={infoCardClass}>
+                  <span className={infoHeadingClass}>Employment Type</span>
                   <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.jobTiming.replace(/_/g, ' ')}</p>
                 </div>
-                <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Vacancies</span>
+                <div className={infoCardClass}>
+                  <span className={infoHeadingClass}>Vacancies</span>
                   <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.vacancies}</p>
                 </div>
-                <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Working Days</span>
+                <div className={infoCardClass}>
+                  <span className={infoHeadingClass}>Working Days</span>
                   <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.workingDays || "N/A"}</p>
                 </div>
-                <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Working Hours</span>
+                <div className={infoCardClass}>
+                  <span className={infoHeadingClass}>Working Hours</span>
                   <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.workingHours || "N/A"}</p>
                 </div>
-                <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors">
-                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Industry</span>
+                <div className={infoCardClass}>
+                  <span className={infoHeadingClass}>Industry</span>
                   <p className={`text-sm font-semibold truncate ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`} title={selectedJob.industry || "N/A"}>{selectedJob.industry || "N/A"}</p>
                 </div>
-                <div className="bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm hover:border-border transition-colors ">
-                  <span className={`block text-[10px] font-semibold uppercase tracking-wider mb-1 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Gender Preference</span>
+                <div className={infoCardClass}>
+                  <span className={infoHeadingClass}>Gender Preference</span>
                   <p className={`text-sm font-semibold ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.gender}</p>
                 </div>
               </div>
 
               <div className="mb-8">
-                <span className={`block text-xs font-bold uppercase tracking-wider mb-3 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Required Skills</span>
+                <span className={sectionHeadingClass}>Required Skills</span>
                 <div className="flex flex-wrap gap-2">
                   {selectedJob.skills ? selectedJob.skills.split(',').map((skill, index) => (
                     <span key={index} className={`inline-flex items-center rounded-md px-3 py-1 text-xs font-semibold border ${isRecruiter ? "bg-[#FFFFFF] text-[#0D0D0D] border-[#0D0D0D]/15" : "bg-accent/10 text-accent border-accent/20"}`}>
@@ -284,7 +294,7 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
               </div>
 
               <div className="mb-4">
-                <span className={`block text-xs font-bold uppercase tracking-wider mb-3 ${isRecruiter ? "text-[#676767]" : "text-gray-400"}`}>Job Description</span>
+                <span className={sectionHeadingClass}>Job Description</span>
                 <div className={`bg-primary-lighter rounded-xl p-5 text-sm whitespace-pre-wrap leading-relaxed shadow-sm border border-border/50 ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>
                   {selectedJob.description || "No description provided."}
                 </div>

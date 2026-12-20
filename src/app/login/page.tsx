@@ -43,11 +43,12 @@ export default function LoginPage() {
         <div className="rounded-2xl bg-[#FFFFFF] border border-[#0D0D0D]/10 p-10 shadow-xl">
           <div className="flex justify-center mb-2">
              <Image
-                src="/logo.png"
+                src="/admin/talentonus-logo.png"
                 alt="Talentonus Logo"
-                width={240}
-                height={96}
-                className="brightness-0 opacity-95 object-contain"
+                width={1024}
+                height={576}
+                className="w-full max-w-[260px] h-auto object-contain"
+                priority
              />
           </div>
           <p className="mb-8 text-center text-sm font-medium tracking-widest uppercase text-[#D91035]">Admin Portal</p>

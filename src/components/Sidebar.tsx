@@ -55,17 +55,17 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
   const navigation = role === "RECRUITER" ? recruiterNavigation : (role === "ASSOCIATE_PARTNER" ? associatePartnerNavigation : adminNavigation)
 
   return (
-    <div className={`flex h-screen w-64 flex-col border-r relative overflow-hidden ${
+    <div className={`flex h-screen w-64 flex-col border-r relative overflow-hidden border-border ${
       isAdmin
-        ? "bg-[#0D0D0D] text-[#F5F5F5] border-border"
+        ? "bg-[#0D0D0D] text-[#F5F5F5]"
         : isRecruiter
-          ? "bg-[#FFFFFF] text-[#0D0D0D] border-[#0D0D0D]/15"
-          : "bg-primary text-light border-border"
+          ? "bg-[#0D0D0D] text-[#FFFFFF]"
+          : "bg-primary text-light"
     }`}>
       {/* Subtle top glow */}
       <div className={`absolute top-0 left-0 right-0 h-32 opacity-5 blur-[80px] pointer-events-none ${isAdmin ? "bg-[#D91035]" : isRecruiter ? "hidden" : "bg-accent"}`}></div>
 
-      <div className={`flex h-36 items-center justify-center border-b px-4 py-4 relative z-10 ${isRecruiter ? "border-[#0D0D0D]/10" : "border-border"}`}>
+      <div className="flex h-36 items-center justify-center border-b border-border px-4 py-4 relative z-10">
         <div className="flex flex-col items-center justify-center w-full h-full">
           {isAdmin ? (
             <>
@@ -93,6 +93,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
                   width={1024}
                   height={576}
                   className="h-full w-auto max-w-full object-contain"
+                  style={{ filter: "brightness(0) invert(0.9608)" }}
                   priority
                 />
               </div>
@@ -128,7 +129,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
             : isRecruiter
               ? isActive
                 ? "bg-[#D91035] text-[#FFFFFF] shadow-sm scale-[1.02]"
-                : "text-[#0D0D0D] hover:bg-[#F5F5F5] hover:text-[#0D0D0D]"
+                : "text-[#FFFFFF] hover:bg-primary-lighter hover:text-[#FFFFFF]"
               : isActive
                 ? "bg-accent text-primary shadow-[0_0_15px_rgba(170,255,0,0.3)] scale-[1.02]"
                 : "text-muted hover:bg-primary-lighter hover:text-light"
@@ -137,9 +138,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
               ? "text-[#F5F5F5]"
               : "text-[#F5F5F5] group-hover:text-[#D91035]"
             : isRecruiter
-              ? isActive
-                ? "text-[#FFFFFF]"
-                : "text-[#676767] group-hover:text-[#D91035]"
+              ? "text-[#FFFFFF]"
               : isActive
                 ? "text-primary"
                 : "text-muted group-hover:text-light"
@@ -165,32 +164,28 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
               <button
                 className={`w-full flex items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
                   isRecruiter
-                    ? "text-[#0D0D0D] hover:bg-[#F5F5F5] hover:text-[#0D0D0D]"
+                    ? "text-[#FFFFFF] hover:bg-primary-lighter hover:text-[#FFFFFF]"
                     : "text-muted hover:bg-primary-lighter hover:text-light"
                 }`}
               >
                 <Headset className={`mr-3 h-5 w-5 flex-shrink-0 transition-colors ${
                   isRecruiter
-                    ? "text-[#676767] group-hover:text-[#D91035]"
+                    ? "text-[#FFFFFF]"
                     : "text-muted group-hover:text-light"
                 }`} />
                 Support
               </button>
 
               {/* Dropdown - absolute positioned above the button (compact popover) */}
-              <div className={`absolute bottom-full left-0 mb-2 w-full rounded-xl border shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 overflow-hidden ${
-                isRecruiter
-                  ? "bg-[#FFFFFF] border-[#0D0D0D]/15"
-                  : "bg-primary-lighter border-border"
-              }`}>
+              <div className={`absolute bottom-full left-0 mb-2 w-full rounded-xl border shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 overflow-hidden bg-primary-lighter border-border`}>
                 <a
                   href={WHATSAPP_SUPPORT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors border-b ${
+                  className={`flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors border-b border-border ${
                     isRecruiter
-                      ? "text-[#0D0D0D] hover:bg-[#F5F5F5] hover:text-[#D91035] border-[#0D0D0D]/10"
-                      : "text-muted hover:bg-primary hover:text-light border-border"
+                      ? "text-[#FFFFFF] hover:bg-[#0D0D0D] hover:text-[#D91035]"
+                      : "text-muted hover:bg-primary hover:text-light"
                   }`}
                 >
                   <MessageCircle className="h-4 w-4" />
@@ -200,7 +195,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
                   onClick={onSupportClick}
                   className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors text-left ${
                     isRecruiter
-                      ? "text-[#0D0D0D] hover:bg-[#F5F5F5] hover:text-[#D91035]"
+                      ? "text-[#FFFFFF] hover:bg-[#0D0D0D] hover:text-[#D91035]"
                       : "text-muted hover:bg-primary hover:text-light"
                   }`}
                 >
@@ -213,12 +208,8 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
         )}
       </nav>
 
-      <div className={`border-t p-4 relative z-10 ${
-        isAdmin
-          ? "bg-[#0D0D0D] border-border"
-          : isRecruiter
-            ? "bg-[#FFFFFF] border-[#0D0D0D]/10"
-            : "bg-primary border-border"
+      <div className={`border-t border-border p-4 relative z-10 ${
+        isAdmin || isRecruiter ? "bg-[#0D0D0D]" : "bg-primary"
       }`}>
         <button
           onClick={() => signOut({ callbackUrl: ["RECRUITER", "ASSOCIATE_PARTNER"].includes(role) ? '/recruiter-login' : '/login' })}
@@ -226,7 +217,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
             isAdmin
               ? "text-[#F5F5F5] hover:bg-primary-lighter hover:text-[#F5F5F5]"
               : isRecruiter
-                ? "text-[#676767] hover:bg-[#F5F5F5] hover:text-[#0D0D0D]"
+                ? "text-[#FFFFFF] hover:bg-primary-lighter hover:text-[#FFFFFF]"
                 : "text-muted hover:bg-primary-lighter hover:text-light"
           }`}
         >
@@ -235,7 +226,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
               isAdmin
                 ? "text-[#F5F5F5] group-hover:text-[#D91035]"
                 : isRecruiter
-                  ? "text-[#676767] group-hover:text-[#D91035]"
+                  ? "text-[#FFFFFF]"
                   : "text-muted group-hover:text-light"
             }`}
           />

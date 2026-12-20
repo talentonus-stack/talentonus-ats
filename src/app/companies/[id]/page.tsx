@@ -109,7 +109,7 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
             <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wider uppercase border ${
               isAdmin
                 ? company.status === 'ACTIVE'
-                  ? 'bg-[#AAFF00]/35 text-[#0D0D0D] border-[#AAFF00]/75'
+                  ? 'bg-[#26F267]/10 text-[#26F267] border-[#26F267]/50'
                   : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
                 : company.status === 'ACTIVE'
                   ? 'bg-accent/10 text-accent border-accent/20'

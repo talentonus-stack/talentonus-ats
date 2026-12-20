@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { createPortal } from "react-dom"
 import Link from "next/link"
 import { MapPin, Briefcase, IndianRupee, X } from "lucide-react"
 
@@ -103,7 +104,7 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
                   )}
                 </div>
                 <div className="mt-1 flex items-center gap-2">
-                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${isRecruiter ? "bg-[#F5F5F5] text-[#0D0D0D] border-[#0D0D0D]/15" : "bg-border/50 text-light border-border/80 shadow-sm"}`}>
+                  <span className={`font-semibold rounded-full border ${isRecruiter ? "text-[11px] leading-tight px-1.5 py-[1px] bg-[#F5F5F5] text-[#0D0D0D] border-[#0D0D0D]/15" : "text-xs px-2 py-0.5 bg-border/50 text-light border-border/80 shadow-sm"}`}>
                      {(job as any).company?.isConfidential ? "Confidential Client" : ((job as any).company?.name || "Unknown Company")}
                   </span>
                 </div>
@@ -111,12 +112,12 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
 
               {/* Desktop action buttons */}
               <div className="flex items-center gap-3 hidden sm:flex">
-                <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold border ${getPriorityColor(job.priority)}`}>
+                <span className={`inline-flex items-center rounded-full font-semibold border ${isRecruiter ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs"} ${getPriorityColor(job.priority)}`}>
                   {job.priority} PRIORITY
                 </span>
                 <button
                   onClick={() => setSelectedJob(job)}
-                  className="bg-primary border border-border px-4 py-2 rounded-md hover:border-accent hover:text-accent font-medium text-sm text-light transition-colors"
+                  className={`bg-primary border border-border px-4 py-2 rounded-md font-medium text-sm text-light ${isRecruiter ? "hover:bg-[#FFFFFF] hover:text-[#D91035] hover:border-[#D91035] transition-colors duration-200" : "hover:border-accent hover:text-accent transition-colors"}`}
                 >
                   View
                 </button>
@@ -162,13 +163,13 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
 
             {/* Mobile action buttons */}
             <div className="mt-5 sm:hidden flex flex-col gap-3">
-              <span className={`inline-flex items-center self-start rounded-full px-2.5 py-1 text-xs font-semibold border ${getPriorityColor(job.priority)}`}>
+              <span className={`inline-flex items-center self-start rounded-full font-semibold border ${isRecruiter ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs"} ${getPriorityColor(job.priority)}`}>
                 {job.priority} PRIORITY
               </span>
               <div className="flex flex-row items-center gap-3 w-full">
                 <button
                   onClick={() => setSelectedJob(job)}
-                  className="flex-1 text-center bg-primary border border-border px-4 py-2 rounded-md hover:border-accent hover:text-accent font-medium text-sm text-light transition-colors"
+                  className={`flex-1 text-center bg-primary border border-border px-4 py-2 rounded-md font-medium text-sm text-light ${isRecruiter ? "hover:bg-[#FFFFFF] hover:text-[#D91035] hover:border-[#D91035] transition-colors duration-200" : "hover:border-accent hover:text-accent transition-colors"}`}
                 >
                   View
                 </button>
@@ -191,9 +192,21 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
       </div>
 
       {/* Modal */}
-      {selectedJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 sm:p-6 animate-fade-in overflow-hidden">
-          <div className="bg-primary-lighter rounded-2xl shadow-2xl border border-border w-full max-w-3xl flex flex-col relative overflow-hidden max-h-[90vh]">
+      {selectedJob && (() => {
+        const modalMarkup = (
+          <div
+            data-portal={isRecruiter ? "recruiter" : undefined}
+            className={`fixed inset-0 z-50 flex justify-center bg-black/80 backdrop-blur-md ${
+              isRecruiter
+                ? "items-start px-4 pt-6 pb-6 sm:px-6 sm:pt-10 sm:pb-8 overflow-y-auto"
+                : "items-center p-4 sm:p-6 animate-fade-in overflow-hidden"
+            }`}
+          >
+            <div className={`bg-primary-lighter rounded-2xl shadow-2xl border border-border w-full max-w-3xl flex flex-col relative overflow-hidden ${
+              isRecruiter
+                ? "max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-5rem)] animate-fade-in"
+                : "max-h-[90vh]"
+            }`}>
 
             {/* Modal Header */}
             <div className={`flex justify-between items-start p-6 border-b border-border shrink-0 ${isRecruiter ? "bg-[#FFFFFF]" : "bg-primary/30"}`}>
@@ -291,9 +304,15 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
                 Submit Candidate
               </Link>
             </div>
+            </div>
           </div>
-        </div>
-      )}
+        )
+
+        if (isRecruiter && typeof document !== "undefined") {
+          return createPortal(modalMarkup, document.body)
+        }
+        return modalMarkup
+      })()}
     </>
   )
 }

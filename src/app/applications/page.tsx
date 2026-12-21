@@ -9,6 +9,8 @@ import Link from "next/link"
 import PageHeader from "@/components/PageHeader"
 import { FileText } from "lucide-react"
 
+export const dynamic = "force-dynamic"
+
 export default async function ApplicationsPage() {
   const session = await getServerSession(authOptions)
   if (!session) {
@@ -52,7 +54,12 @@ export default async function ApplicationsPage() {
         }
       />
 
-      <KanbanBoard initialApplications={applications} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
+      <KanbanBoard
+        key={applications.map((app) => `${app.id}:${app.status}`).join("|")}
+        initialApplications={applications}
+        isAdmin={isAdmin}
+        useBrandTheme={useBrandTheme}
+      />
     </div>
   )
 }

@@ -10,7 +10,10 @@ import PageHeader from "@/components/PageHeader"
 import { Users } from "lucide-react"
 import CandidateFilters from "@/components/CandidateFilters"
 import { Prisma } from "@prisma/client"
-import ApplicationStatusBadge from "@/components/ApplicationStatusBadge"
+import EditableApplicationStatusBadge from "@/components/EditableApplicationStatusBadge"
+import { canEditApplicationStatus } from "@/lib/applicationStatus"
+
+export const dynamic = "force-dynamic"
 
 export default async function CandidatesPage({
   searchParams,
@@ -193,8 +196,10 @@ export default async function CandidatesPage({
     console.error("Failed to load candidates", e);
   }
 
-  const isAdmin = (session.user as any).role === "ADMIN"
-  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
+  const userRole = (session.user as { role?: string }).role
+  const isAdmin = userRole === "ADMIN"
+  const useBrandTheme = isAdmin || userRole === "ASSOCIATE_PARTNER"
+  const canEditStatus = canEditApplicationStatus(userRole)
 
   return (
     <div className="animate-fade-in max-w-7xl mx-auto">
@@ -254,7 +259,14 @@ export default async function CandidatesPage({
                         <div className="flex flex-col min-w-0">
                           <span className="font-medium truncate" title={latestApp.job.title}>{latestApp.job.title}</span>
                           <div className="mt-1 flex">
-                            <ApplicationStatusBadge status={latestApp.status} />
+                            <EditableApplicationStatusBadge
+                              key={`${latestApp.id}:${latestApp.status}`}
+                              applicationId={latestApp.id}
+                              initialStatus={latestApp.status}
+                              candidateName={`${candidate.firstName} ${candidate.lastName || ''}`.trim()}
+                              canEdit={canEditStatus}
+                              useBrandTheme={useBrandTheme}
+                            />
                           </div>
                         </div>
                       ) : (

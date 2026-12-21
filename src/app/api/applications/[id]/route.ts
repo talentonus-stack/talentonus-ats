@@ -1,9 +1,19 @@
 import { NextResponse } from "next/server"
+import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
+import { canEditApplicationStatus, isValidApplicationStatus } from "@/lib/applicationStatus"
 
 export const dynamic = "force-dynamic";
+
+function revalidateApplicationPaths(candidateId: string) {
+  revalidatePath("/candidates")
+  revalidatePath("/applications")
+  revalidatePath("/")
+  revalidatePath("/jobs")
+  revalidatePath(`/candidates/${candidateId}`)
+}
 
 export async function PATCH(
   request: Request,
@@ -13,18 +23,29 @@ export async function PATCH(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
-  if (!["ADMIN", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
+  const userRole = (session.user as { role?: string }).role
+  if (!canEditApplicationStatus(userRole)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   const { id } = await context.params;
 
   try {
-    let { status, offeredCTC, expectedJoiningDate, statusChangeReason, interviewData, interviewOutcome } = await request.json()
+    const body = await request.json().catch(() => null)
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 })
+    }
+
+    const { status, offeredCTC, expectedJoiningDate, interviewData, interviewOutcome } = body
+    let statusChangeReason = body.statusChangeReason
+
+    if (!isValidApplicationStatus(status)) {
+      return NextResponse.json({ error: "Invalid application status" }, { status: 400 })
+    }
 
     // Validate statusChangeReason logic
     if (status === 'REJECTED' || status === 'BACKED_OUT') {
-      if (!statusChangeReason || statusChangeReason.trim() === '') {
+      if (typeof statusChangeReason !== 'string' || statusChangeReason.trim() === '') {
         return NextResponse.json({ error: `A reason is required when changing status to ${status.replace('_', ' ')}` }, { status: 400 })
       }
       statusChangeReason = statusChangeReason.trim();
@@ -94,7 +115,14 @@ export async function PATCH(
         return NextResponse.json({ error: "Expected Joining Date is required for Selected candidates" }, { status: 400 })
       }
 
-      const finalCTC = offeredCTC || application.offeredCTC
+      const finalCTC = offeredCTC !== undefined && offeredCTC !== null ? Number(offeredCTC) : application.offeredCTC
+      if (finalCTC === null || !Number.isFinite(finalCTC) || finalCTC <= 0) {
+        return NextResponse.json({ error: "Offered CTC must be a valid positive number" }, { status: 400 })
+      }
+      const parsedJoiningDate = new Date(expectedJoiningDate)
+      if (isNaN(parsedJoiningDate.getTime())) {
+        return NextResponse.json({ error: "Expected Joining Date is invalid" }, { status: 400 })
+      }
 
       // Commercial calculation variables
       const companyId = application.job.companyId;
@@ -149,7 +177,7 @@ export async function PATCH(
 
 
         // Clean up FINAL_ROUND_SCHEDULED if moving out of it, as it doesn't have explicit outcomes in the UI
-        if (previousApplication.status === 'FINAL_ROUND_SCHEDULED' && status !== 'FINAL_ROUND_SCHEDULED') {
+        if (previousApplication.status === 'FINAL_ROUND_SCHEDULED') {
             await tx.interview.updateMany({
                where: { applicationId: id, round: 'FINAL_ROUND', status: 'SCHEDULED' },
                data: { status: 'CANCELLED' }
@@ -166,7 +194,7 @@ export async function PATCH(
             recruiterShare,
             talentonusShare,
             status: 'SELECTED',
-            expectedJoiningDate: new Date(expectedJoiningDate)
+            expectedJoiningDate: parsedJoiningDate
           },
           create: {
             applicationId: id,
@@ -180,7 +208,7 @@ export async function PATCH(
             recruiterShare,
             talentonusShare,
             status: 'SELECTED',
-            expectedJoiningDate: new Date(expectedJoiningDate)
+            expectedJoiningDate: parsedJoiningDate
           }
         })
 
@@ -224,6 +252,7 @@ export async function PATCH(
         return updated
       })
 
+      revalidateApplicationPaths(previousApplication.candidateId)
       return NextResponse.json(updatedApplication)
     }
 
@@ -233,6 +262,10 @@ export async function PATCH(
     if (['L1_SCHEDULED', 'L2_SCHEDULED', 'FINAL_ROUND_SCHEDULED'].includes(status) && interviewData) {
       if (!interviewData.interviewDate || !interviewData.mode || !interviewData.round) {
         return NextResponse.json({ error: "Missing required interview data." }, { status: 400 });
+      }
+      const parsedInterviewDate = new Date(interviewData.interviewDate)
+      if (isNaN(parsedInterviewDate.getTime())) {
+        return NextResponse.json({ error: "Invalid interview date." }, { status: 400 });
       }
 
       finalUpdatedApplication = await prisma.$transaction(async (tx) => {
@@ -274,7 +307,7 @@ export async function PATCH(
             recruiterId: previousApplication.candidate.recruiterId,
             round: interviewData.round,
             mode: interviewData.mode,
-            interviewDate: new Date(interviewData.interviewDate),
+            interviewDate: parsedInterviewDate,
             meetingLink: interviewData.meetingLink || null,
             status: "SCHEDULED"
           }
@@ -337,7 +370,7 @@ export async function PATCH(
 
 
         // Clean up FINAL_ROUND_SCHEDULED if moving out of it, as it doesn't have explicit outcomes in the UI
-        if (previousApplication.status === 'FINAL_ROUND_SCHEDULED' && status !== 'FINAL_ROUND_SCHEDULED') {
+        if (previousApplication.status === 'FINAL_ROUND_SCHEDULED') {
             await tx.interview.updateMany({
                where: { applicationId: id, round: 'FINAL_ROUND', status: 'SCHEDULED' },
                data: { status: 'CANCELLED' }
@@ -356,6 +389,7 @@ export async function PATCH(
         return updated
       })
 
+      revalidateApplicationPaths(previousApplication.candidateId)
       return NextResponse.json(finalUpdatedApplication)
     } else {
       // Default status update (not SELECTED, JOINED, or NEW_INTERVIEW)
@@ -456,7 +490,7 @@ export async function PATCH(
         } else if (status === 'REJECTED') {
           type = "ERROR"
           message = `Candidate ${candidateName} has been rejected.${statusChangeReason ? `\nReason: ${statusChangeReason.trim()}` : ''}`
-        } else if (status === 'SELECTED') {
+        } else if ((status as string) === 'SELECTED') {
           if (computedRecruiterShare !== null) {
             message = `Candidate ${candidateName} has been selected. ₹${(computedRecruiterShare as number).toLocaleString('en-IN')} recruiter share has been generated.`
           } else {
@@ -499,6 +533,7 @@ export async function PATCH(
     }
     // -----------------------------
 
+    revalidateApplicationPaths(previousApplication.candidateId)
     return NextResponse.json(finalUpdatedApplication)
   } catch (error: any) {
 

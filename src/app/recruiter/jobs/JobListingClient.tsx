@@ -4,6 +4,7 @@ import { useState } from "react"
 import { createPortal } from "react-dom"
 import Link from "next/link"
 import { MapPin, Briefcase, IndianRupee, X } from "lucide-react"
+import { getJobPriorityColorClass } from "@/lib/jobPriority"
 
 type Job = {
   id: string
@@ -53,31 +54,6 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
     return diffDays <= 7
   }
 
-  const getPriorityColor = (priority: string) => {
-    if (isRecruiter) {
-      switch (priority) {
-        case "HIGH":
-          return "bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25"
-        case "MEDIUM":
-          return "bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20"
-        case "LOW":
-          return "bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15"
-        default:
-          return "bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15"
-      }
-    }
-    switch (priority) {
-      case "HIGH":
-        return "bg-red-900/20 text-red-400 border-red-800/30"
-      case "MEDIUM":
-        return "bg-orange-900/20 text-orange-400 border-orange-800/30"
-      case "LOW":
-        return "bg-accent/10 text-accent border-accent/20"
-      default:
-        return "bg-primary text-light border-border"
-    }
-  }
-
   const infoCardClass = `bg-primary-lighter p-3 rounded-xl border border-border/50 shadow-sm transition-colors duration-200 ${
     isRecruiter ? "hover:border-[#D91035]" : "hover:border-border"
   }`
@@ -122,7 +98,7 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
 
               {/* Desktop action buttons */}
               <div className="flex items-center gap-3 hidden sm:flex">
-                <span className={`inline-flex items-center rounded-full font-semibold border ${isRecruiter ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs"} ${getPriorityColor(job.priority)}`}>
+                <span className={`inline-flex items-center rounded-full font-semibold border ${isRecruiter ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs"} ${getJobPriorityColorClass(job.priority)}`}>
                   {job.priority} PRIORITY
                 </span>
                 <button
@@ -173,7 +149,7 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
 
             {/* Mobile action buttons */}
             <div className="mt-5 sm:hidden flex flex-col gap-3">
-              <span className={`inline-flex items-center self-start rounded-full font-semibold border ${isRecruiter ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs"} ${getPriorityColor(job.priority)}`}>
+              <span className={`inline-flex items-center self-start rounded-full font-semibold border ${isRecruiter ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs"} ${getJobPriorityColorClass(job.priority)}`}>
                 {job.priority} PRIORITY
               </span>
               <div className="flex flex-row items-center gap-3 w-full">
@@ -223,7 +199,7 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
               <div>
                 <div className="flex items-center gap-3">
                   <h2 className={`text-2xl font-bold tracking-tight ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>{selectedJob.title}</h2>
-                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${getPriorityColor(selectedJob.priority)}`}>
+                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${getJobPriorityColorClass(selectedJob.priority)}`}>
                     {selectedJob.priority}
                   </span>
                 </div>

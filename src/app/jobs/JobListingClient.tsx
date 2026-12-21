@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Eye, Edit2, Trash2 } from "lucide-react"
 import { deleteJob } from "./actions"
 import { useRouter } from "next/navigation"
+import { getJobPriorityColorClass } from "@/lib/jobPriority"
 
 export default function JobListingClient({ initialJobs, isAdmin, useBrandTheme = false }: { initialJobs: any[], isAdmin: boolean, useBrandTheme?: boolean }) {
   const showBrandTheme = isAdmin || useBrandTheme
@@ -140,19 +141,7 @@ export default function JobListingClient({ initialJobs, isAdmin, useBrandTheme =
                         {renderIndicator(job.id)}
                       </td>
                       <td className="relative whitespace-nowrap px-4 py-4 text-sm">
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
-                          showBrandTheme
-                            ? job.priority === 'HIGH'
-                              ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
-                              : job.priority === 'MEDIUM'
-                                ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
-                                : 'bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15'
-                            : job.priority === 'HIGH'
-                              ? 'bg-red-900/20 text-red-400 border-red-800/30'
-                              : job.priority === 'MEDIUM'
-                                ? 'bg-orange-900/20 text-orange-400 border-orange-800/30'
-                                : 'bg-accent/10 text-accent border-accent/20'
-                        }`}>
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border ${getJobPriorityColorClass(job.priority)}`}>
                           {job.priority}
                         </span>
                         {renderIndicator(job.id)}

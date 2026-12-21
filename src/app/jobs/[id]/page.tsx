@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth"
 import Link from "next/link"
 import { ArrowLeft, Briefcase, MapPin, IndianRupee, Clock, CheckCircle, Tag, Building2, Calendar, FileText, ChevronLeft } from "lucide-react"
 import { formatCreatedDate } from "@/lib/dateUtils"
+import { getJobPriorityColorClass } from "@/lib/jobPriority"
 
 export const dynamic = "force-dynamic"
 
@@ -26,23 +27,6 @@ export default async function ViewJobPage({ params }: { params: Promise<{ id: st
 
   if (!job) {
     redirect("/jobs")
-  }
-
-  const getPriorityColor = (priority: string) => {
-    if (useBrandTheme) {
-      switch (priority) {
-        case 'HIGH': return 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
-        case 'MEDIUM': return 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
-        case 'LOW': return 'bg-[#F5F5F5] text-[#676767] border-[#0D0D0D]/15'
-        default: return 'bg-[#F5F5F5] border-border text-muted'
-      }
-    }
-    switch (priority) {
-      case 'HIGH': return 'bg-red-900/20 text-red-400 border-red-800/30 shadow-[0_0_10px_rgba(248,113,113,0.2)]'
-      case 'MEDIUM': return 'bg-orange-900/20 text-orange-400 border-orange-800/30'
-      case 'LOW': return 'bg-accent/10 text-accent border-accent/20'
-      default: return 'bg-primary border-border text-muted'
-    }
   }
 
   const getStatusColor = (status: string) => {
@@ -78,7 +62,7 @@ export default async function ViewJobPage({ params }: { params: Promise<{ id: st
             <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider border ${getStatusColor(job.status)}`}>
               {job.status.replace(/_/g, ' ')}
             </span>
-            <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider border ${getPriorityColor(job.priority)}`}>
+            <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider border ${getJobPriorityColorClass(job.priority)}`}>
               {job.priority} PRIORITY
             </span>
             <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-primary-lighter border border-border text-light">

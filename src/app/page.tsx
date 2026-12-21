@@ -8,6 +8,7 @@ import Link from "next/link"
 import PageHeader from "@/components/PageHeader"
 import { LayoutDashboard } from "lucide-react"
 import AdminDashboardView from "./_components/AdminDashboardView"
+import { getApplicationStatusColorClass } from "@/components/ApplicationStatusBadge"
 
 export const dynamic = "force-dynamic"
 
@@ -342,30 +343,23 @@ export default async function DashboardPage() {
               <Link href="/applications" className="text-xs font-semibold text-[#D91035] hover:underline">View All</Link>
             </h2>
             <div className="flex-1 space-y-4">
-              {recentApplications.map((app) => {
-                const isHighlightStage = app.status === "SELECTED" || app.status === "JOINED";
-                return (
-                  <div key={app.id} className="flex items-start justify-between gap-4 p-3 rounded-lg hover:bg-[#F5F5F5] border border-transparent hover:border-[#D91035]/30 transition-colors">
-                    <div className="flex items-start gap-3">
-                      <div className="mt-1.5 w-2 h-2 rounded-full bg-[#D91035] shrink-0"></div>
-                      <div>
-                        <p className="text-sm text-[#0D0D0D] font-semibold">
-                          {app.candidate.firstName} {app.candidate.lastName || ''}
-                        </p>
-                        <p className="text-xs text-[#676767] mt-0.5">Applied for <span className="font-medium text-[#0D0D0D]">{app.job.title}</span></p>
-                        <p className="text-[10px] text-[#676767] mt-1 uppercase tracking-wider">{timeAgo(app.updatedAt)}</p>
-                      </div>
+              {recentApplications.map((app) => (
+                <div key={app.id} className="flex items-start justify-between gap-4 p-3 rounded-lg hover:bg-[#F5F5F5] border border-transparent hover:border-[#D91035]/30 transition-colors">
+                  <div className="flex items-start gap-3">
+                    <div className="mt-1.5 w-2 h-2 rounded-full bg-[#D91035] shrink-0"></div>
+                    <div>
+                      <p className="text-sm text-[#0D0D0D] font-semibold">
+                        {app.candidate.firstName} {app.candidate.lastName || ''}
+                      </p>
+                      <p className="text-xs text-[#676767] mt-0.5">Applied for <span className="font-medium text-[#0D0D0D]">{app.job.title}</span></p>
+                      <p className="text-[10px] text-[#676767] mt-1 uppercase tracking-wider">{timeAgo(app.updatedAt)}</p>
                     </div>
-                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border whitespace-nowrap ${
-                      isHighlightStage
-                        ? "bg-[#D91035]/10 text-[#D91035] border-[#D91035]/20"
-                        : "bg-[#F5F5F5] text-[#0D0D0D] border-[#0D0D0D]/15"
-                    }`}>
-                      {app.status.replace(/_/g, ' ')}
-                    </span>
                   </div>
-                );
-              })}
+                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase whitespace-nowrap ${getApplicationStatusColorClass(app.status)}`}>
+                    {app.status.replace(/_/g, ' ')}
+                  </span>
+                </div>
+              ))}
               {recentApplications.length === 0 && (
                 <p className="text-sm text-[#676767] text-center py-8">No recent applications.</p>
               )}

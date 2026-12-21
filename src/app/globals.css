@@ -196,32 +196,3 @@ input[type="date"] {
   background: #676767;
 }
 
-[data-portal="admin"] [data-status-badge],
-[data-portal="recruiter"] [data-status-badge],
-[data-portal="associate-partner"] [data-status-badge] {
-  background-color: #F5F5F5;
-  color: #0D0D0D;
-  border-color: rgba(13, 13, 13, 0.16);
-}
-
-[data-portal="admin"] [data-status-badge="SELECTED"],
-[data-portal="admin"] [data-status-badge="JOINED"],
-[data-portal="recruiter"] [data-status-badge="SELECTED"],
-[data-portal="recruiter"] [data-status-badge="JOINED"],
-[data-portal="associate-partner"] [data-status-badge="SELECTED"],
-[data-portal="associate-partner"] [data-status-badge="JOINED"] {
-  background-color: rgba(217, 16, 53, 0.1);
-  color: #D91035;
-  border-color: rgba(217, 16, 53, 0.25);
-}
-
-[data-portal="admin"] [data-status-badge="REJECTED"],
-[data-portal="admin"] [data-status-badge="BACKED_OUT"],
-[data-portal="recruiter"] [data-status-badge="REJECTED"],
-[data-portal="recruiter"] [data-status-badge="BACKED_OUT"],
-[data-portal="associate-partner"] [data-status-badge="REJECTED"],
-[data-portal="associate-partner"] [data-status-badge="BACKED_OUT"] {
-  background-color: rgba(13, 13, 13, 0.08);
-  color: #676767;
-  border-color: rgba(13, 13, 13, 0.16);
-}

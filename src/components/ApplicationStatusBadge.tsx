@@ -1,21 +1,25 @@
 import React from 'react';
 import { ApplicationStatus } from '@prisma/client';
 
-const statusColorMapping: Record<ApplicationStatus | string, string> = {
-  SUBMITTED: 'bg-blue-500/15 text-blue-400 border border-blue-500/30',
-  SCREENING: 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30',
-  SHORTLISTED: 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30',
-  SUBMITTED_TO_CLIENT: 'bg-teal-500/15 text-teal-400 border border-teal-500/30',
-  L1_SCHEDULED: 'bg-purple-500/15 text-purple-400 border border-purple-500/30',
-  L1_CLEARED: 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30',
-  L2_SCHEDULED: 'bg-purple-500/15 text-purple-400 border border-purple-500/30',
-  L2_CLEARED: 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30',
-  FINAL_ROUND_SCHEDULED: 'bg-orange-500/15 text-orange-400 border border-orange-500/30',
-  SELECTED: 'bg-green-500/15 text-green-400 border border-green-500/30',
-  JOINED: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
-  REJECTED: 'bg-red-500/15 text-red-400 border border-red-500/30',
-  BACKED_OUT: 'bg-gray-500/15 text-gray-400 border border-gray-500/30'
+export const applicationStatusColorMapping: Record<ApplicationStatus | string, string> = {
+  SUBMITTED: 'bg-[#F5F5F5] text-[#0D0D0D] border border-[#0D0D0D]/15',
+  SCREENING: 'bg-[#946104]/10 text-[#946104] border border-[#946104]/25',
+  SHORTLISTED: 'bg-[#9E0FF7]/10 text-[#9E0FF7] border border-[#9E0FF7]/25',
+  SUBMITTED_TO_CLIENT: 'bg-[#2563EB]/10 text-[#2563EB] border border-[#2563EB]/25',
+  L1_SCHEDULED: 'bg-[#26D396]/10 text-[#26D396] border border-[#26D396]/25',
+  L1_CLEARED: 'bg-[#0A8000]/10 text-[#0A8000] border border-[#0A8000]/25',
+  L2_SCHEDULED: 'bg-[#26D396]/10 text-[#26D396] border border-[#26D396]/25',
+  L2_CLEARED: 'bg-[#0A8000]/10 text-[#0A8000] border border-[#0A8000]/25',
+  FINAL_ROUND_SCHEDULED: 'bg-[#26D396]/10 text-[#26D396] border border-[#26D396]/25',
+  SELECTED: 'bg-[#DB2777]/10 text-[#DB2777] border border-[#DB2777]/25',
+  JOINED: 'bg-[#0F766E]/10 text-[#0F766E] border border-[#0F766E]/25',
+  REJECTED: 'bg-[#D91035]/10 text-[#D91035] border border-[#D91035]/25',
+  BACKED_OUT: 'bg-[#475569]/10 text-[#475569] border border-[#475569]/25'
 };
+
+export function getApplicationStatusColorClass(status: ApplicationStatus | string): string {
+  return applicationStatusColorMapping[status] || 'bg-[#F5F5F5] text-[#0D0D0D] border border-[#0D0D0D]/15';
+}
 
 const formatStatus = (status: string) => {
   if (status === 'SHORTLISTED') return 'SHORTLISTED';
@@ -27,7 +31,7 @@ const formatStatus = (status: string) => {
 };
 
 export default function ApplicationStatusBadge({ status, label, className = "" }: { status: ApplicationStatus | string, label?: string, className?: string }) {
-  const colorClass = statusColorMapping[status] || 'bg-gray-500/15 text-gray-400 border border-gray-500/30';
+  const colorClass = getApplicationStatusColorClass(status);
   const displayText = label || formatStatus(status);
 
   return (

@@ -89,7 +89,8 @@ const FAQS = [
   }
 ]
 
-export default function SupportWidget({ onClose, recruiterName, isRecruiter = false }: { onClose: () => void, recruiterName?: string | null, isRecruiter?: boolean }) {
+export default function SupportWidget({ onClose, recruiterName, isRecruiter = false, isAssociatePartner = false }: { onClose: () => void, recruiterName?: string | null, isRecruiter?: boolean, isAssociatePartner?: boolean }) {
+  const useBrandTheme = isRecruiter || isAssociatePartner
   const [view, setView] = useState<"faq" | "ticket">("faq")
   const [searchQuery, setSearchQuery] = useState("")
   const [expandedFaqIndex, setExpandedFaqIndex] = useState<number | null>(null)
@@ -151,27 +152,27 @@ export default function SupportWidget({ onClose, recruiterName, isRecruiter = fa
 
   return (
     <div
-      data-portal={isRecruiter ? "recruiter" : undefined}
+      data-portal={isRecruiter ? "recruiter" : isAssociatePartner ? "associate-partner" : undefined}
       className={`fixed bottom-4 right-4 z-50 w-[380px] h-[600px] max-h-[85vh] max-w-[calc(100vw-2rem)] border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-in ${
-        isRecruiter ? "bg-[#FFFFFF] border-[#0D0D0D]/15 text-[#0D0D0D]" : "bg-primary-lighter border-border"
+        useBrandTheme ? "bg-[#FFFFFF] border-[#0D0D0D]/15 text-[#0D0D0D]" : "bg-primary-lighter border-border"
       }`}
     >
       {/* Header */}
       <div className={`border-b p-4 flex items-center justify-between shrink-0 ${
-        isRecruiter ? "bg-[#F5F5F5] border-[#0D0D0D]/10" : "bg-primary/80 border-border"
+        useBrandTheme ? "bg-[#F5F5F5] border-[#0D0D0D]/10" : "bg-primary/80 border-border"
       }`}>
         <div className="flex items-center gap-2">
           <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-            isRecruiter ? "bg-[#D91035]/10" : "bg-accent/20"
+            useBrandTheme ? "bg-[#D91035]/10" : "bg-accent/20"
           }`}>
-            <MessageCircle className={`w-4 h-4 ${isRecruiter ? "text-[#D91035]" : "text-accent"}`} />
+            <MessageCircle className={`w-4 h-4 ${useBrandTheme ? "text-[#D91035]" : "text-accent"}`} />
           </div>
-          <h3 className={`font-semibold text-base ${isRecruiter ? "text-[#0D0D0D]" : "text-light"}`}>Talentonus Support</h3>
+          <h3 className={`font-semibold text-base ${useBrandTheme ? "text-[#0D0D0D]" : "text-light"}`}>Talentonus Support</h3>
         </div>
         <button
           onClick={onClose}
           className={`p-2 rounded-full transition-colors ${
-            isRecruiter ? "hover:bg-[#FFFFFF] text-[#676767] hover:text-[#0D0D0D]" : "hover:bg-primary text-muted hover:text-light"
+            useBrandTheme ? "hover:bg-[#FFFFFF] text-[#676767] hover:text-[#0D0D0D]" : "hover:bg-primary text-muted hover:text-light"
           }`}
         >
           <X className="w-5 h-5" />
@@ -204,10 +205,10 @@ export default function SupportWidget({ onClose, recruiterName, isRecruiter = fa
                 <>
                   <div className="space-y-2">
                     {(searchQuery ? filteredFaqs : (showAllFaqs ? filteredFaqs : filteredFaqs.slice(0, 5))).map((faq, index) => (
-                      <div key={index} className={`border rounded-xl overflow-hidden ${isRecruiter ? "border-[#0D0D0D]/10 bg-[#FFFFFF] hover:border-[#D91035] transition-colors duration-200" : "border-border bg-primary/30"}`}>
+                      <div key={index} className={`border rounded-xl overflow-hidden ${useBrandTheme ? "border-[#0D0D0D]/10 bg-[#FFFFFF] hover:border-[#D91035] transition-colors duration-200" : "border-border bg-primary/30"}`}>
                         <button
                           onClick={() => setExpandedFaqIndex(expandedFaqIndex === index ? null : index)}
-                          className={`w-full text-left p-4 flex items-start justify-between transition-colors ${isRecruiter ? "hover:bg-[#F5F5F5]" : "hover:bg-primary/50"}`}
+                          className={`w-full text-left p-4 flex items-start justify-between transition-colors ${useBrandTheme ? "hover:bg-[#F5F5F5]" : "hover:bg-primary/50"}`}
                         >
                           <span className="text-sm font-medium text-light pr-4">{faq.question}</span>
                           {expandedFaqIndex === index ? (
@@ -218,7 +219,7 @@ export default function SupportWidget({ onClose, recruiterName, isRecruiter = fa
                         </button>
 
                         {expandedFaqIndex === index && (
-                          <div className={`p-4 pt-3 text-sm text-muted border-t leading-relaxed ${isRecruiter ? "border-[#0D0D0D]/10 bg-[#F5F5F5]" : "border-border/50 bg-primary/20"}`}>
+                          <div className={`p-4 pt-3 text-sm text-muted border-t leading-relaxed ${useBrandTheme ? "border-[#0D0D0D]/10 bg-[#F5F5F5]" : "border-border/50 bg-primary/20"}`}>
                             {faq.answer}
                           </div>
                         )}
@@ -243,7 +244,7 @@ export default function SupportWidget({ onClose, recruiterName, isRecruiter = fa
               <button
                 onClick={() => setView("ticket")}
                 className={`w-full flex items-center justify-center gap-2 font-bold py-3 px-4 rounded-xl transition-colors ${
-                  isRecruiter
+                  useBrandTheme
                     ? "bg-[#D91035] text-[#FFFFFF] hover:brightness-90"
                     : "bg-accent text-primary hover:bg-accent/90 shadow-[0_0_15px_rgba(170,255,0,0.2)]"
                 }`}
@@ -291,10 +292,10 @@ export default function SupportWidget({ onClose, recruiterName, isRecruiter = fa
 
                 {error && (
                   <div className={`mb-6 p-4 rounded-lg border flex items-start gap-3 ${
-                    isRecruiter ? "bg-[#D91035]/10 border-[#D91035]/30" : "bg-red-900/10 border-red-900/30"
+                    useBrandTheme ? "bg-[#D91035]/10 border-[#D91035]/30" : "bg-red-900/10 border-red-900/30"
                   }`}>
-                    <AlertCircle className={`w-5 h-5 shrink-0 ${isRecruiter ? "text-[#D91035]" : "text-red-500"}`} />
-                    <p className={`text-sm ${isRecruiter ? "text-[#D91035]" : "text-red-100"}`}>{error}</p>
+                    <AlertCircle className={`w-5 h-5 shrink-0 ${useBrandTheme ? "text-[#D91035]" : "text-red-500"}`} />
+                    <p className={`text-sm ${useBrandTheme ? "text-[#D91035]" : "text-red-100"}`}>{error}</p>
                   </div>
                 )}
 
@@ -308,7 +309,7 @@ export default function SupportWidget({ onClose, recruiterName, isRecruiter = fa
                       onChange={(e) => setCategory(e.target.value as SupportCategory)}
                       disabled={isSubmitting}
                       className="w-full bg-primary border border-border rounded-xl px-4 py-3 text-sm text-light focus:border-accent focus:ring-1 focus:ring-accent transition-all appearance-none"
-                      style={{ backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='${isRecruiter ? '%23676767' : '%239ca3af'}' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`, backgroundPosition: `right 0.5rem center`, backgroundRepeat: `no-repeat`, backgroundSize: `1.5em 1.5em` }}
+                      style={{ backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='${useBrandTheme ? '%23676767' : '%239ca3af'}' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`, backgroundPosition: `right 0.5rem center`, backgroundRepeat: `no-repeat`, backgroundSize: `1.5em 1.5em` }}
                     >
                       {CATEGORIES.map(cat => (
                         <option key={cat} value={cat}>{cat}</option>
@@ -319,7 +320,7 @@ export default function SupportWidget({ onClose, recruiterName, isRecruiter = fa
                   <div className="space-y-1.5 flex-1 flex flex-col">
                     <label className="text-xs font-semibold text-muted uppercase tracking-wider flex justify-between">
                       <span>Description</span>
-                      <span className={description.length > 1000 ? (isRecruiter ? "text-[#D91035]" : "text-red-400") : ""}>{description.length} / 1000</span>
+                      <span className={description.length > 1000 ? (useBrandTheme ? "text-[#D91035]" : "text-red-400") : ""}>{description.length} / 1000</span>
                     </label>
                     <textarea
                       value={description}
@@ -334,13 +335,13 @@ export default function SupportWidget({ onClose, recruiterName, isRecruiter = fa
                     type="submit"
                     disabled={isSubmitting || description.length === 0 || description.length > 1000}
                     className={`w-full flex items-center justify-center gap-2 font-bold py-3 px-4 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-4 shrink-0 ${
-                      isRecruiter
+                      useBrandTheme
                         ? "bg-[#D91035] text-[#FFFFFF] hover:brightness-90"
                         : "bg-accent text-primary hover:bg-accent/90 shadow-[0_0_15px_rgba(170,255,0,0.2)] disabled:shadow-none"
                     }`}
                   >
                     {isSubmitting ? (
-                      <span className={`w-5 h-5 border-2 border-t-transparent rounded-full animate-spin ${isRecruiter ? "border-[#FFFFFF]" : "border-primary"}`}></span>
+                      <span className={`w-5 h-5 border-2 border-t-transparent rounded-full animate-spin ${useBrandTheme ? "border-[#FFFFFF]" : "border-primary"}`}></span>
                     ) : (
                       <>
                         <Send className="w-4 h-4" />

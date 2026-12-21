@@ -16,6 +16,7 @@ export default async function RecruiterPaymentsPage() {
   }
 
   const isAdmin = (session.user as any).role === "ADMIN";
+  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER";
 
   // Fetch only placements that have a recruiter attached
   let placements = await prisma.placement.findMany({
@@ -59,7 +60,7 @@ export default async function RecruiterPaymentsPage() {
         icon={Wallet}
       />
 
-      <RecruiterPaymentsClient placements={placements} operationsPayouts={operationsPayouts} isAdmin={isAdmin} />
+      <RecruiterPaymentsClient placements={placements} operationsPayouts={operationsPayouts} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
     </div>
   )
 }

@@ -19,6 +19,7 @@ export default async function ApplicationsPage() {
   }
 
   const isAdmin = (session.user as any).role === "ADMIN"
+  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
   let applications: any[] = []
   try {
@@ -43,7 +44,7 @@ export default async function ApplicationsPage() {
           <Link
             href="/applications/new"
             className={`inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors ${
-              isAdmin ? "shadow-sm" : "shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]"
+              useBrandTheme ? "shadow-sm" : "shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]"
             }`}
           >
             Add application
@@ -51,7 +52,7 @@ export default async function ApplicationsPage() {
         }
       />
 
-      <KanbanBoard initialApplications={applications} isAdmin={isAdmin} />
+      <KanbanBoard initialApplications={applications} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
     </div>
   )
 }

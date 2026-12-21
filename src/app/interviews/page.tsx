@@ -26,5 +26,8 @@ export default async function InterviewsPage() {
     console.error("Failed to load interviews", e)
   }
 
-  return <AdminInterviewsClient initialInterviews={interviews} isAdmin={(session.user as any).role === "ADMIN"} />
+  const isAdmin = (session.user as any).role === "ADMIN"
+  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
+
+  return <AdminInterviewsClient initialInterviews={interviews} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
 }

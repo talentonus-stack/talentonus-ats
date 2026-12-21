@@ -13,6 +13,7 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
   const user = session.user as any
   const isAdmin = user.role === "ADMIN"
   const isAssociatePartner = user.role === "ASSOCIATE_PARTNER"
+  const useBrandTheme = isAdmin || isAssociatePartner
 
   if (!isAdmin && !isAssociatePartner) {
     redirect("/login")
@@ -107,7 +108,7 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
               </span>
             )}
             <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wider uppercase border ${
-              isAdmin
+              useBrandTheme
                 ? company.status === 'ACTIVE'
                   ? 'bg-[#0A8000]/10 text-[#0A8000] border-[#0A8000]/50'
                   : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
@@ -288,7 +289,7 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
               <div>
                 <span className="block text-xs font-medium text-muted uppercase tracking-wider mb-1">Agreement Signed</span>
                 <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
-                  isAdmin
+                  useBrandTheme
                     ? company.clientAgreementSigned
                       ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
                       : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
@@ -399,7 +400,7 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
               {leaderboard.map((recruiter, idx) => (
                 <tr key={idx} className="group hover:bg-primary/20 transition-colors">
                   <td className="py-3 whitespace-nowrap">
-                    <div className={`text-sm font-semibold text-light transition-colors ${isAdmin ? 'group-hover:text-[#D91035]' : 'group-hover:text-white'}`}>{recruiter.name}</div>
+                    <div className={`text-sm font-semibold text-light transition-colors ${useBrandTheme ? 'group-hover:text-[#D91035]' : 'group-hover:text-white'}`}>{recruiter.name}</div>
                   </td>
                   <td className="px-2 py-3 text-center whitespace-nowrap text-sm text-light">{recruiter.submitted}</td>
                   <td className="px-2 py-3 text-center whitespace-nowrap text-sm text-light">{recruiter.shortlisted}</td>
@@ -460,7 +461,7 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
                      <td className="whitespace-nowrap px-6 py-4 text-center text-sm font-medium text-light">{joined}</td>
                      <td className="whitespace-nowrap px-6 py-4 text-right">
                        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border ${
-                         isAdmin
+                         useBrandTheme
                            ? job.status === 'OPEN'
                              ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
                              : job.status === 'ON_HOLD'

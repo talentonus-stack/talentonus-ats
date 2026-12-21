@@ -15,8 +15,8 @@ interface Notification {
   actionUrl?: string | null
 }
 
-export default function RecruiterNotifications({ isAdmin = false, isRecruiter = false }: { isAdmin?: boolean; isRecruiter?: boolean }) {
-  const useBrandTheme = isAdmin || isRecruiter
+export default function RecruiterNotifications({ isAdmin = false, isRecruiter = false, isAssociatePartner = false }: { isAdmin?: boolean; isRecruiter?: boolean; isAssociatePartner?: boolean }) {
+  const useBrandTheme = isAdmin || isRecruiter || isAssociatePartner
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)

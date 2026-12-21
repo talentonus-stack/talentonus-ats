@@ -58,6 +58,7 @@ export default async function JobsPage({
   }
 
   const isAdmin = (session.user as any).role === "ADMIN"
+  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
   return (
     <div className="animate-fade-in max-w-7xl mx-auto">
@@ -111,7 +112,7 @@ export default async function JobsPage({
         </form>
       </div>
 
-      <JobListingClient initialJobs={jobs} isAdmin={isAdmin} />
+      <JobListingClient initialJobs={jobs} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
     </div>
   )
 }

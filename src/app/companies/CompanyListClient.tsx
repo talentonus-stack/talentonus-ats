@@ -16,7 +16,8 @@ type CompanyStat = {
   hiredCandidates: number
 }
 
-export default function CompanyListClient({ companies, isAdmin }: { companies: CompanyStat[], isAdmin: boolean }) {
+export default function CompanyListClient({ companies, isAdmin, useBrandTheme = false }: { companies: CompanyStat[], isAdmin: boolean, useBrandTheme?: boolean }) {
+  const showBrandTheme = isAdmin || useBrandTheme
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [companyToDelete, setCompanyToDelete] = useState<CompanyStat | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -68,7 +69,7 @@ export default function CompanyListClient({ companies, isAdmin }: { companies: C
                       <div className="text-sm font-bold text-light group-hover:text-accent transition-colors">{company.name}</div>
                       <div className="text-xs text-muted mt-1">{company.website || 'No website'}</div>
                       <span className={`mt-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
-                        isAdmin
+                        showBrandTheme
                           ? company.status === 'ACTIVE'
                             ? 'bg-[#0A8000]/10 text-[#0A8000] border-[#0A8000]/50'
                             : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'

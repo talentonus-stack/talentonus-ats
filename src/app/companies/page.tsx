@@ -57,6 +57,7 @@ export default async function CompaniesPage() {
   })
 
   const isAdmin = (session.user as any).role === "ADMIN"
+  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
   return (
     <div className="animate-fade-in max-w-7xl mx-auto">
@@ -80,7 +81,7 @@ export default async function CompaniesPage() {
         )}
       </div>
 
-      <CompanyListClient companies={companyStats} isAdmin={isAdmin} />
+      <CompanyListClient companies={companyStats} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
     </div>
   )
 }

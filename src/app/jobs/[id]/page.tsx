@@ -15,6 +15,7 @@ export default async function ViewJobPage({ params }: { params: Promise<{ id: st
   }
 
   const isAdmin = (session.user as any).role === "ADMIN"
+  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
   const { id } = await params
 
@@ -28,7 +29,7 @@ export default async function ViewJobPage({ params }: { params: Promise<{ id: st
   }
 
   const getPriorityColor = (priority: string) => {
-    if (isAdmin) {
+    if (useBrandTheme) {
       switch (priority) {
         case 'HIGH': return 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
         case 'MEDIUM': return 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
@@ -45,7 +46,7 @@ export default async function ViewJobPage({ params }: { params: Promise<{ id: st
   }
 
   const getStatusColor = (status: string) => {
-    if (isAdmin) {
+    if (useBrandTheme) {
       switch (status) {
         case 'OPEN': return 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
         case 'ON_HOLD': return 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
@@ -129,7 +130,7 @@ export default async function ViewJobPage({ params }: { params: Promise<{ id: st
               {job.skills ? (
                 <div className="flex flex-wrap gap-2">
                   {job.skills.split(',').map((skill, idx) => (
-                    <span key={idx} className={`inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-bold border ${isAdmin ? 'bg-[#F5F5F5] text-[#0D0D0D] border-[#0D0D0D]/15' : 'bg-accent/10 text-accent border-accent/20 shadow-[0_0_10px_rgba(170,255,0,0.05)]'}`}>
+                    <span key={idx} className={`inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-bold border ${useBrandTheme ? 'bg-[#F5F5F5] text-[#0D0D0D] border-[#0D0D0D]/15' : 'bg-accent/10 text-accent border-accent/20 shadow-[0_0_10px_rgba(170,255,0,0.05)]'}`}>
                       {skill.trim()}
                     </span>
                   ))}

@@ -6,7 +6,8 @@ import { Eye, Edit2, Trash2 } from "lucide-react"
 import { deleteJob } from "./actions"
 import { useRouter } from "next/navigation"
 
-export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs: any[], isAdmin: boolean }) {
+export default function JobListingClient({ initialJobs, isAdmin, useBrandTheme = false }: { initialJobs: any[], isAdmin: boolean, useBrandTheme?: boolean }) {
+  const showBrandTheme = isAdmin || useBrandTheme
   const [jobs, setJobs] = useState(initialJobs)
   const [deleteModal, setDeleteModal] = useState<any | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -36,7 +37,7 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
     const isExpanded = expandedJobId === jobId;
     return (
       <div className={`absolute bottom-0 left-0 w-full h-[3px] transition-all duration-300 ${
-        isAdmin
+        showBrandTheme
           ? isExpanded
             ? 'bg-accent'
             : 'bg-transparent group-hover:bg-accent/60'
@@ -81,7 +82,7 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
     <>
       {toastMessage && (
         <div className={`fixed top-4 right-4 z-[60] px-6 py-3 rounded-xl shadow-2xl border font-bold text-sm transition-all animate-fade-in ${
-          isAdmin
+          showBrandTheme
             ? toastMessage.type === 'success'
               ? 'bg-[#FFFFFF] text-[#0D0D0D] border-[#0D0D0D]/20'
               : 'bg-[#FFFFFF] text-[#D91035] border-[#D91035]/40'
@@ -140,7 +141,7 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
                       </td>
                       <td className="relative whitespace-nowrap px-4 py-4 text-sm">
                         <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
-                          isAdmin
+                          showBrandTheme
                             ? job.priority === 'HIGH'
                               ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
                               : job.priority === 'MEDIUM'
@@ -158,7 +159,7 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
                       </td>
                       <td className="relative whitespace-nowrap px-4 py-4 text-sm">
                         <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
-                          isAdmin
+                          showBrandTheme
                             ? job.status === 'OPEN'
                               ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
                               : job.status === 'ON_HOLD'
@@ -245,7 +246,7 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
 
       {deleteModal && (
         <div className="fixed inset-0 z-50 flex items-start justify-center pt-12 p-4 bg-black/50" style={{ backdropFilter: 'blur(4px)' }}>
-          <div className={`${isAdmin ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col`}>
+          <div className={`${showBrandTheme ? 'bg-[#FFFFFF]' : 'bg-primary'} border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col`}>
             <div className="p-6 border-b border-border shrink-0">
               <h3 className="text-xl font-bold text-light">Delete Job</h3>
             </div>
@@ -256,12 +257,12 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
                 This action cannot be undone.
               </p>
             </div>
-            <div className={`p-6 border-t border-border ${isAdmin ? 'bg-[#F5F5F5]' : 'bg-primary-lighter'} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
+            <div className={`p-6 border-t border-border ${showBrandTheme ? 'bg-[#F5F5F5]' : 'bg-primary-lighter'} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
               <button
                 type="button"
                 onClick={() => setDeleteModal(null)}
                 disabled={isDeleting}
-                className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors disabled:opacity-50 ${isAdmin ? 'bg-[#FFFFFF] hover:bg-[#F5F5F5]' : 'bg-primary hover:bg-border'}`}
+                className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors disabled:opacity-50 ${showBrandTheme ? 'bg-[#FFFFFF] hover:bg-[#F5F5F5]' : 'bg-primary hover:bg-border'}`}
               >
                 Cancel
               </button>
@@ -269,7 +270,7 @@ export default function JobListingClient({ initialJobs, isAdmin }: { initialJobs
                 type="button"
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className={`px-4 py-2 rounded-md text-sm font-bold transition-colors disabled:opacity-50 flex items-center gap-2 ${isAdmin ? 'bg-[#D91035] text-[#FFFFFF] hover:bg-[#D91035]/90' : 'bg-red-600 text-white hover:bg-red-700'}`}
+                className={`px-4 py-2 rounded-md text-sm font-bold transition-colors disabled:opacity-50 flex items-center gap-2 ${showBrandTheme ? 'bg-[#D91035] text-[#FFFFFF] hover:bg-[#D91035]/90' : 'bg-red-600 text-white hover:bg-red-700'}`}
               >
                 {isDeleting ? 'Deleting...' : 'Delete Job'}
               </button>

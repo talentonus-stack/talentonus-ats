@@ -23,6 +23,7 @@ export default async function CandidateDetailsPage({ params }: { params: Promise
   }
 
   const isAdmin = (session.user as any).role === "ADMIN"
+  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
   const { id } = await params;
 
@@ -156,7 +157,7 @@ export default async function CandidateDetailsPage({ params }: { params: Promise
           <div className="space-y-6">
             <div>
               <span className="block text-xs font-semibold text-muted uppercase mb-2">Remarks</span>
-              <div className={isAdmin ? "bg-[#F5F5F5] p-4 rounded border border-[#0D0D0D]/15 text-sm text-[#0D0D0D] whitespace-pre-wrap" : "bg-orange-900/20 p-4 rounded border border-orange-800/30 text-sm text-orange-400 whitespace-pre-wrap"}>
+              <div className={useBrandTheme ? "bg-[#F5F5F5] p-4 rounded border border-[#0D0D0D]/15 text-sm text-[#0D0D0D] whitespace-pre-wrap" : "bg-orange-900/20 p-4 rounded border border-orange-800/30 text-sm text-orange-400 whitespace-pre-wrap"}>
                 {candidate.remarks || 'No remarks provided.'}
               </div>
             </div>
@@ -206,6 +207,7 @@ export default async function CandidateDetailsPage({ params }: { params: Promise
           candidateId={candidate.id}
           requests={candidate.updateRequests as any[]}
           isAdmin={isAdmin}
+          useBrandTheme={useBrandTheme}
         />
 
       </div>

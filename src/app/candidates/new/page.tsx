@@ -21,5 +21,8 @@ export default async function NewCandidatePage({ searchParams }: { searchParams:
     console.error("Failed to load active jobs", e)
   }
 
-  return <AdminNewCandidateClientForm activeJobs={activeJobs} jobId={jobId} isAdmin={(session.user as any).role === "ADMIN"} />
+  const isAdmin = (session.user as any).role === "ADMIN"
+  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
+
+  return <AdminNewCandidateClientForm activeJobs={activeJobs} jobId={jobId} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
 }

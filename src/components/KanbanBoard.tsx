@@ -26,7 +26,8 @@ type Application = {
   job: { title: string }
 }
 
-export default function KanbanBoard({ initialApplications, isAdmin = false }: { initialApplications: Application[]; isAdmin?: boolean }) {
+export default function KanbanBoard({ initialApplications, isAdmin = false, useBrandTheme = false }: { initialApplications: Application[]; isAdmin?: boolean; useBrandTheme?: boolean }) {
+  const showBrandTheme = isAdmin || useBrandTheme
   const [applications, setApplications] = useState(initialApplications)
   const [toastMessage, setToastMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null)
   const [selectedModalState, setSelectedModalState] = useState<{ appId: string, show: boolean, requiresOutcome: boolean, round: string, candidateName: string }>({ appId: '', show: false, requiresOutcome: false, round: '', candidateName: '' })
@@ -210,7 +211,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
     <div className="relative">
       {toastMessage && (
         <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-xl shadow-2xl border font-bold text-sm transition-all animate-fade-in ${
-          isAdmin
+          showBrandTheme
             ? toastMessage.type === 'success'
               ? 'bg-[#FFFFFF] text-[#0D0D0D] border-[#0D0D0D]/15 border-l-4 border-l-[#D91035]'
               : 'bg-[#FFFFFF] text-[#D91035] border-[#D91035]/40'
@@ -225,7 +226,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
       <div className="flex h-[calc(100vh-12rem)] space-x-4 overflow-x-auto pb-4 custom-scrollbar">
         {selectedModalState.show && (
           <div className="fixed inset-0 z-50 flex items-start justify-center pt-12 p-4 bg-black/50" style={{ backdropFilter: 'blur(4px)' }}>
-            <div className={`${isAdmin ? "bg-[#FFFFFF]" : "bg-primary"} border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100vh-96px)]`}>
+            <div className={`${showBrandTheme ? "bg-[#FFFFFF]" : "bg-primary"} border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100vh-96px)]`}>
               <div className="p-6 border-b border-border shrink-0">
                 <h3 className="text-xl font-bold text-light">Candidate Selected</h3>
                 <p className="text-sm text-muted mt-1">Please provide the final offer details to proceed.</p>
@@ -259,7 +260,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
                         <svg className="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
-                        What happened in the {selectedModalState.round} Interview? <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span>
+                        What happened in the {selectedModalState.round} Interview? <span className={showBrandTheme ? "text-[#D91035]" : "text-red-500"}>*</span>
                       </label>
                       <select
                         required
@@ -280,11 +281,11 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
 
                 </form>
               </div>
-              <div className={`p-6 border-t border-border ${isAdmin ? "bg-[#F5F5F5]" : "bg-primary-lighter"} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
+              <div className={`p-6 border-t border-border ${showBrandTheme ? "bg-[#F5F5F5]" : "bg-primary-lighter"} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
                 <button
                   type="button"
                   onClick={handleModalCancel}
-                  className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors ${isAdmin ? "bg-[#FFFFFF] hover:bg-[#F5F5F5]" : "bg-primary hover:bg-border"}`}
+                  className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors ${showBrandTheme ? "bg-[#FFFFFF] hover:bg-[#F5F5F5]" : "bg-primary hover:bg-border"}`}
                 >
                   Cancel
                 </button>
@@ -302,7 +303,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
 
         {interviewModalState.show && (
           <div className="fixed inset-0 z-50 flex items-start justify-center pt-12 p-4 bg-black/50" style={{ backdropFilter: 'blur(4px)' }}>
-            <div className={`${isAdmin ? "bg-[#FFFFFF]" : "bg-primary"} border border-border rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[calc(100vh-96px)]`}>
+            <div className={`${showBrandTheme ? "bg-[#FFFFFF]" : "bg-primary"} border border-border rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[calc(100vh-96px)]`}>
               <div className="p-6 border-b border-border shrink-0">
                 <h3 className="text-xl font-bold text-light">Schedule Interview</h3>
                 <p className="text-sm text-accent font-medium mt-2">{interviewModalState.candidateName}</p>
@@ -312,7 +313,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
                 <form id="interview-form" onSubmit={handleInterviewModalSubmit} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-light mb-1">Interview Date <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span></label>
+                      <label className="block text-sm font-medium text-light mb-1">Interview Date <span className={showBrandTheme ? "text-[#D91035]" : "text-red-500"}>*</span></label>
                       <input
                         type="date"
                         required
@@ -322,7 +323,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-light mb-1">Interview Time <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span></label>
+                      <label className="block text-sm font-medium text-light mb-1">Interview Time <span className={showBrandTheme ? "text-[#D91035]" : "text-red-500"}>*</span></label>
                       <input
                         type="time"
                         required
@@ -335,7 +336,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-light mb-1">Interview Mode <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span></label>
+                      <label className="block text-sm font-medium text-light mb-1">Interview Mode <span className={showBrandTheme ? "text-[#D91035]" : "text-red-500"}>*</span></label>
                       <select
                         required
                         value={interviewForm.mode}
@@ -347,12 +348,12 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-light mb-1">Interview Round <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span></label>
+                      <label className="block text-sm font-medium text-light mb-1">Interview Round <span className={showBrandTheme ? "text-[#D91035]" : "text-red-500"}>*</span></label>
                       <select
                         required
                         value={interviewForm.round}
                         onChange={(e) => setInterviewForm(prev => ({ ...prev, round: e.target.value }))}
-                        className={`w-full rounded-md border border-border px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent ${isAdmin ? "bg-[#F5F5F5] text-[#676767]" : "bg-primary-lighter text-light bg-gray-800"}`}
+                        className={`w-full rounded-md border border-border px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent ${showBrandTheme ? "bg-[#F5F5F5] text-[#676767]" : "bg-primary-lighter text-light bg-gray-800"}`}
                         disabled
                       >
                         <option value="L1">L1</option>
@@ -378,7 +379,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
                         <svg className="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
-                        What happened in the {interviewModalState.round} Interview? <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span>
+                        What happened in the {interviewModalState.round} Interview? <span className={showBrandTheme ? "text-[#D91035]" : "text-red-500"}>*</span>
                       </label>
                       <select
                         required
@@ -399,11 +400,11 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
 
                 </form>
               </div>
-              <div className={`p-6 border-t border-border ${isAdmin ? "bg-[#F5F5F5]" : "bg-primary-lighter"} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
+              <div className={`p-6 border-t border-border ${showBrandTheme ? "bg-[#F5F5F5]" : "bg-primary-lighter"} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
                 <button
                   type="button"
                   onClick={handleInterviewModalCancel}
-                  className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors ${isAdmin ? "bg-[#FFFFFF] hover:bg-[#F5F5F5]" : "bg-primary hover:bg-border"}`}
+                  className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors ${showBrandTheme ? "bg-[#FFFFFF] hover:bg-[#F5F5F5]" : "bg-primary hover:bg-border"}`}
                 >
                   Cancel
                 </button>
@@ -421,7 +422,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
 
         {reasonModalState.show && (
           <div className="fixed inset-0 z-50 flex items-start justify-center pt-12 p-4 bg-black/50" style={{ backdropFilter: 'blur(4px)' }}>
-            <div className={`${isAdmin ? "bg-[#FFFFFF]" : "bg-primary"} border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100vh-96px)]`}>
+            <div className={`${showBrandTheme ? "bg-[#FFFFFF]" : "bg-primary"} border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100vh-96px)]`}>
               <div className="p-6 border-b border-border shrink-0">
                 <h3 className="text-xl font-bold text-light">{reasonModalState.status === 'REJECTED' ? 'Reject Candidate' : 'Back Out Candidate'}</h3>
                 <p className="text-sm text-accent font-medium mt-2">{reasonModalState.candidateName}</p>
@@ -434,7 +435,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
                       required
                       value={reasonForm.reason}
                       onChange={(e) => setReasonForm(prev => ({ ...prev, reason: e.target.value }))}
-                      className={`w-full rounded-md border border-border bg-primary-lighter px-3 py-2 text-sm text-light focus:outline-none focus:ring-1 min-h-[100px] resize-y custom-scrollbar ${isAdmin ? "focus:border-[#D91035] focus:ring-[#D91035]" : "focus:border-red-500 focus:ring-red-500"}`}
+                      className={`w-full rounded-md border border-border bg-primary-lighter px-3 py-2 text-sm text-light focus:outline-none focus:ring-1 min-h-[100px] resize-y custom-scrollbar ${showBrandTheme ? "focus:border-[#D91035] focus:ring-[#D91035]" : "focus:border-red-500 focus:ring-red-500"}`}
                       placeholder={`Enter ${reasonModalState.status === 'REJECTED' ? 'rejection' : 'back out'} reason...`}
                     />
                   </div>
@@ -444,7 +445,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
                         <svg className="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
-                        What happened in the {reasonModalState.round} Interview? <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span>
+                        What happened in the {reasonModalState.round} Interview? <span className={showBrandTheme ? "text-[#D91035]" : "text-red-500"}>*</span>
                       </label>
                       <select
                         required
@@ -465,18 +466,18 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
 
                 </form>
               </div>
-              <div className={`p-6 border-t border-border ${isAdmin ? "bg-[#F5F5F5]" : "bg-primary-lighter"} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
+              <div className={`p-6 border-t border-border ${showBrandTheme ? "bg-[#F5F5F5]" : "bg-primary-lighter"} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
                 <button
                   type="button"
                   onClick={handleReasonModalCancel}
-                  className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors ${isAdmin ? "bg-[#FFFFFF] hover:bg-[#F5F5F5]" : "bg-primary hover:bg-border"}`}
+                  className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors ${showBrandTheme ? "bg-[#FFFFFF] hover:bg-[#F5F5F5]" : "bg-primary hover:bg-border"}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   form="reason-form"
-                  className={`px-4 py-2 rounded-md text-sm font-bold transition-colors ${isAdmin ? "bg-[#D91035] text-[#F5F5F5] hover:opacity-90" : "bg-red-600 text-white hover:bg-red-700"}`}
+                  className={`px-4 py-2 rounded-md text-sm font-bold transition-colors ${showBrandTheme ? "bg-[#D91035] text-[#F5F5F5] hover:opacity-90" : "bg-red-600 text-white hover:bg-red-700"}`}
                 >
                   {reasonModalState.status === 'REJECTED' ? 'Reject Candidate' : 'Back Out Candidate'}
                 </button>
@@ -488,7 +489,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
 
         {outcomeModalState.show && (
           <div className="fixed inset-0 z-50 flex items-start justify-center pt-12 p-4 bg-black/50" style={{ backdropFilter: 'blur(4px)' }}>
-            <div className={`${isAdmin ? "bg-[#FFFFFF]" : "bg-primary"} border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100vh-96px)]`}>
+            <div className={`${showBrandTheme ? "bg-[#FFFFFF]" : "bg-primary"} border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[calc(100vh-96px)]`}>
               <div className="p-6 border-b border-border shrink-0">
                 <h3 className="text-xl font-bold text-light">Interview Outcome Required</h3>
                 <p className="text-sm text-accent font-medium mt-2">{outcomeModalState.candidateName}</p>
@@ -500,7 +501,7 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
                       <svg className="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
-                      What happened in the {outcomeModalState.round} Interview? <span className={isAdmin ? "text-[#D91035]" : "text-red-500"}>*</span>
+                      What happened in the {outcomeModalState.round} Interview? <span className={showBrandTheme ? "text-[#D91035]" : "text-red-500"}>*</span>
                     </label>
                     <select
                       required
@@ -519,11 +520,11 @@ export default function KanbanBoard({ initialApplications, isAdmin = false }: { 
                   </div>
                 </form>
               </div>
-              <div className={`p-6 border-t border-border ${isAdmin ? "bg-[#F5F5F5]" : "bg-primary-lighter"} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
+              <div className={`p-6 border-t border-border ${showBrandTheme ? "bg-[#F5F5F5]" : "bg-primary-lighter"} flex justify-end gap-3 shrink-0 rounded-b-xl`}>
                 <button
                   type="button"
                   onClick={handleOutcomeModalCancel}
-                  className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors ${isAdmin ? "bg-[#FFFFFF] hover:bg-[#F5F5F5]" : "bg-primary hover:bg-border"}`}
+                  className={`px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors ${showBrandTheme ? "bg-[#FFFFFF] hover:bg-[#F5F5F5]" : "bg-primary hover:bg-border"}`}
                 >
                   Cancel
                 </button>

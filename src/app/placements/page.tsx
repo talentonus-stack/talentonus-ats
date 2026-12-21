@@ -15,6 +15,7 @@ export default async function PlacementsPage() {
   }
 
   const isAdmin = (session.user as any).role === "ADMIN"
+  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
   let placements = await prisma.placement.findMany({
     include: {
@@ -80,7 +81,7 @@ export default async function PlacementsPage() {
                   )}
                   <td className="whitespace-nowrap px-6 py-4 text-center">
                     <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border
-                      ${isAdmin ? (
+                      ${useBrandTheme ? (
                         p.status === 'SELECTED' ? 'bg-[#F5F5F5] text-[#0D0D0D] border-[#0D0D0D]/20' :
                         p.status === 'JOINED' ? 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25' :
                         p.status === 'INVOICE_GENERATED' ? 'bg-[#0D0D0D]/5 text-[#676767] border-[#0D0D0D]/15' :

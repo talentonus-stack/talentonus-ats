@@ -16,6 +16,7 @@ export default async function RecruiterEarningsPage() {
   const userId = (session.user as any).id
   const isAssociatePartner = (session.user as any).role === "ASSOCIATE_PARTNER"
   const isRecruiter = (session.user as { role?: string }).role === "RECRUITER"
+  const useBrandTheme = isRecruiter || isAssociatePartner
 
   // 1. Fetch Normal Recruiter Payouts
   const recruiterPlacements = await prisma.placement.findMany({
@@ -89,12 +90,12 @@ export default async function RecruiterEarningsPage() {
                   <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-light">
                     {earning.type}
                   </td>
-                  <td className={`whitespace-nowrap px-6 py-4 text-right text-sm font-bold ${isRecruiter ? 'text-[#0D0D0D]' : 'text-yellow-400'}`}>
+                  <td className={`whitespace-nowrap px-6 py-4 text-right text-sm font-bold ${useBrandTheme ? 'text-[#0D0D0D]' : 'text-yellow-400'}`}>
                     ₹{earning.earnings.toLocaleString('en-IN')}
                   </td>
                   <td className="whitespace-nowrap px-6 py-4 text-center">
                     <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border ${
-                      isRecruiter
+                      useBrandTheme
                         ? earning.status === 'PAID'
                           ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
                           : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'

@@ -14,6 +14,7 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
     redirect("/login")
   }
   const isAdmin = (session.user as any).role === "ADMIN"
+  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
   const { id } = await params;
 
@@ -80,7 +81,7 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
             <div>
               <span className="block text-muted font-semibold uppercase tracking-wider text-xs mb-1">Account Status</span>
               <span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold mt-1 border ${
-                isAdmin
+                useBrandTheme
                   ? recruiter.status === 'ACTIVE'
                     ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
                     : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'
@@ -131,7 +132,7 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
               <div>
                 <span className="block text-xs font-medium text-muted uppercase tracking-wider mb-1">Agreement Signed</span>
                 <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
-                  isAdmin
+                  useBrandTheme
                     ? recruiter.agreementSigned
                       ? 'bg-[#0D0D0D]/5 text-[#0D0D0D] border-[#0D0D0D]/20'
                       : 'bg-[#D91035]/10 text-[#D91035] border-[#D91035]/25'

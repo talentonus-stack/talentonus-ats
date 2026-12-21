@@ -3,7 +3,8 @@
 import { disableRecruiter } from "./actions"
 import { Ban } from "lucide-react"
 
-export default function DisableButton({ id, status, isAdmin }: { id: string, status: string, isAdmin?: boolean }) {
+export default function DisableButton({ id, status, isAdmin, useBrandTheme = false }: { id: string, status: string, isAdmin?: boolean, useBrandTheme?: boolean }) {
+  const showBrandTheme = isAdmin || useBrandTheme
   const isInactive = status === "INACTIVE"
 
   const handleDisable = async () => {
@@ -14,7 +15,7 @@ export default function DisableButton({ id, status, isAdmin }: { id: string, sta
 
   if (isInactive) {
     return (
-      <span className={isAdmin ? "text-[#D91035]/40" : "text-red-900/50"} title="Disabled">
+      <span className={showBrandTheme ? "text-[#D91035]/40" : "text-red-900/50"} title="Disabled">
         <Ban className="w-4 h-4" />
       </span>
     )
@@ -23,7 +24,7 @@ export default function DisableButton({ id, status, isAdmin }: { id: string, sta
   return (
     <button
       onClick={handleDisable}
-      className={`text-muted transition-colors ${isAdmin ? 'hover:text-[#D91035]' : 'hover:text-red-400'}`}
+      className={`text-muted transition-colors ${showBrandTheme ? 'hover:text-[#D91035]' : 'hover:text-red-400'}`}
       title="Disable Recruiter"
     >
       <Ban className="w-4 h-4" />

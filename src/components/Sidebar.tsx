@@ -51,6 +51,8 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
   const role = (session?.user as any)?.role
   const isAdmin = role === "ADMIN"
   const isRecruiter = role === "RECRUITER"
+  const isAssociatePartner = role === "ASSOCIATE_PARTNER"
+  const isPartnerOrRecruiter = isRecruiter || isAssociatePartner
 
   const navigation = role === "RECRUITER" ? recruiterNavigation : (role === "ASSOCIATE_PARTNER" ? associatePartnerNavigation : adminNavigation)
 
@@ -58,12 +60,12 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
     <div className={`flex h-screen w-64 flex-col border-r relative overflow-hidden border-border ${
       isAdmin
         ? "bg-[#0D0D0D] text-[#F5F5F5]"
-        : isRecruiter
+        : isPartnerOrRecruiter
           ? "bg-[#0D0D0D] text-[#FFFFFF]"
           : "bg-primary text-light"
     }`}>
       {/* Subtle top glow */}
-      <div className={`absolute top-0 left-0 right-0 h-32 opacity-5 blur-[80px] pointer-events-none ${isAdmin ? "bg-[#D91035]" : isRecruiter ? "hidden" : "bg-accent"}`}></div>
+      <div className={`absolute top-0 left-0 right-0 h-32 opacity-5 blur-[80px] pointer-events-none ${isAdmin ? "bg-[#D91035]" : isPartnerOrRecruiter ? "hidden" : "bg-accent"}`}></div>
 
       <div className="flex h-36 items-center justify-center border-b border-border px-4 py-4 relative z-10">
         <div className="flex flex-col items-center justify-center w-full h-full">
@@ -84,7 +86,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
                 ATS Admin
               </span>
             </>
-          ) : isRecruiter ? (
+          ) : isPartnerOrRecruiter ? (
             <>
               <div className="flex h-[104px] w-full max-w-[208px] shrink-0 items-center justify-center px-2">
                 <Image
@@ -98,7 +100,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
                 />
               </div>
               <span className="mt-2 text-[10px] font-medium text-[#FFFFFF] uppercase tracking-[0.2em]">
-                Recruiter Portal
+                {isRecruiter ? "Recruiter Portal" : "Associate Partner"}
               </span>
             </>
           ) : (
@@ -126,7 +128,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
             ? isActive
               ? "bg-[#D91035] text-[#F5F5F5] shadow-sm scale-[1.02]"
               : "text-[#F5F5F5] hover:bg-primary-lighter hover:text-[#F5F5F5]"
-            : isRecruiter
+            : isPartnerOrRecruiter
               ? isActive
                 ? "bg-[#D91035] text-[#FFFFFF] shadow-sm scale-[1.02]"
                 : "text-[#FFFFFF] hover:bg-primary-lighter hover:text-[#FFFFFF]"
@@ -137,7 +139,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
             ? isActive
               ? "text-[#F5F5F5]"
               : "text-[#F5F5F5] group-hover:text-[#D91035]"
-            : isRecruiter
+            : isPartnerOrRecruiter
               ? "text-[#FFFFFF]"
               : isActive
                 ? "text-primary"
@@ -163,13 +165,13 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
             <div className="group relative">
               <button
                 className={`w-full flex items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
-                  isRecruiter
+                  isPartnerOrRecruiter
                     ? "text-[#FFFFFF] hover:bg-primary-lighter hover:text-[#FFFFFF]"
                     : "text-muted hover:bg-primary-lighter hover:text-light"
                 }`}
               >
                 <Headset className={`mr-3 h-5 w-5 flex-shrink-0 transition-colors ${
-                  isRecruiter
+                  isPartnerOrRecruiter
                     ? "text-[#FFFFFF]"
                     : "text-muted group-hover:text-light"
                 }`} />
@@ -183,7 +185,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors border-b border-border ${
-                    isRecruiter
+                    isPartnerOrRecruiter
                       ? "text-[#FFFFFF] hover:bg-[#0D0D0D] hover:text-[#D91035]"
                       : "text-muted hover:bg-primary hover:text-light"
                   }`}
@@ -194,7 +196,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
                 <button
                   onClick={onSupportClick}
                   className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors text-left ${
-                    isRecruiter
+                    isPartnerOrRecruiter
                       ? "text-[#FFFFFF] hover:bg-[#0D0D0D] hover:text-[#D91035]"
                       : "text-muted hover:bg-primary hover:text-light"
                   }`}
@@ -209,14 +211,14 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
       </nav>
 
       <div className={`border-t border-border p-4 relative z-10 ${
-        isAdmin || isRecruiter ? "bg-[#0D0D0D]" : "bg-primary"
+        isAdmin || isPartnerOrRecruiter ? "bg-[#0D0D0D]" : "bg-primary"
       }`}>
         <button
           onClick={() => signOut({ callbackUrl: ["RECRUITER", "ASSOCIATE_PARTNER"].includes(role) ? '/recruiter-login' : '/login' })}
           className={`group flex w-full items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
             isAdmin
               ? "text-[#F5F5F5] hover:bg-primary-lighter hover:text-[#F5F5F5]"
-              : isRecruiter
+              : isPartnerOrRecruiter
                 ? "text-[#FFFFFF] hover:bg-primary-lighter hover:text-[#FFFFFF]"
                 : "text-muted hover:bg-primary-lighter hover:text-light"
           }`}
@@ -225,7 +227,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
             className={`mr-3 h-5 w-5 flex-shrink-0 transition-colors ${
               isAdmin
                 ? "text-[#F5F5F5] group-hover:text-[#D91035]"
-                : isRecruiter
+                : isPartnerOrRecruiter
                   ? "text-[#FFFFFF]"
                   : "text-muted group-hover:text-light"
             }`}

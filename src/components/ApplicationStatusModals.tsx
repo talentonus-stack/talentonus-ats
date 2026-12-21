@@ -3,9 +3,16 @@
 import React, { useState } from "react"
 import { getInterviewRoundForStatus, requiresPreviousInterviewOutcome } from "@/lib/applicationStatus"
 
+export type AssociatePartnerOption = {
+  id: string
+  name: string | null
+  email: string
+}
+
 export type ApplicationTransitionPayload = {
   offeredCTC?: number
   expectedJoiningDate?: string
+  associatePartnerId?: string | null
   statusChangeReason?: string
   interviewData?: {
     interviewDate: string
@@ -26,6 +33,8 @@ export type PendingStatusTransition = {
 interface ApplicationStatusModalsProps {
   pendingTransition: PendingStatusTransition | null
   showBrandTheme?: boolean
+  isAdmin?: boolean
+  associatePartners?: AssociatePartnerOption[]
   isSubmitting?: boolean
   onConfirm: (appId: string, newStatus: string, payload?: ApplicationTransitionPayload) => Promise<void> | void
   onCancel: () => void
@@ -79,12 +88,15 @@ export function doesTransitionRequireModal(currentStatus: string, newStatus: str
 export default function ApplicationStatusModals({
   pendingTransition,
   showBrandTheme = false,
+  isAdmin = false,
+  associatePartners = [],
   isSubmitting = false,
   onConfirm,
   onCancel,
 }: ApplicationStatusModalsProps) {
   const [offeredCTC, setOfferedCTC] = useState("")
   const [expectedJoiningDate, setExpectedJoiningDate] = useState("")
+  const [associatePartnerId, setAssociatePartnerId] = useState("")
   const [reason, setReason] = useState("")
   const [interviewDate, setInterviewDate] = useState("")
   const [interviewTime, setInterviewTime] = useState("")
@@ -121,6 +133,7 @@ export default function ApplicationStatusModals({
       onConfirm(appId, "SELECTED", {
         offeredCTC: parsedCTC,
         expectedJoiningDate: new Date(expectedJoiningDate).toISOString(),
+        ...(isAdmin ? { associatePartnerId: associatePartnerId || null } : {}),
         ...(requiresOutcome ? { interviewOutcome: outcome } : {}),
       })
     }
@@ -162,6 +175,28 @@ export default function ApplicationStatusModals({
                   className="w-full rounded-md border border-border bg-primary-lighter px-3 py-2 text-sm text-light focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                 />
               </div>
+              {isAdmin && (
+                <div>
+                  <label className="block text-sm font-medium text-light mb-1">
+                    Associate Partner Allocation
+                  </label>
+                  <select
+                    value={associatePartnerId}
+                    onChange={(e) => setAssociatePartnerId(e.target.value)}
+                    className="w-full rounded-md border border-border bg-primary-lighter px-3 py-2 text-sm text-light focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                  >
+                    <option value="">No Associate Partner</option>
+                    {associatePartners.map((partner) => (
+                      <option key={partner.id} value={partner.id}>
+                        {partner.name ? `${partner.name} (${partner.email})` : partner.email}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-muted mt-1">
+                    Allocate the operations share to a single Associate Partner, or leave unallocated for Talentonus.
+                  </p>
+                </div>
+              )}
               {requiresOutcome && (
                 <InterviewOutcomeField
                   round={previousRound}

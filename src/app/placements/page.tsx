@@ -22,7 +22,16 @@ export default async function PlacementsPage() {
       candidate: true,
       company: true,
       job: true,
-      recruiter: { select: SAFE_USER_SUMMARY_SELECT }
+      recruiter: { select: SAFE_USER_SUMMARY_SELECT },
+      ...(isAdmin
+        ? {
+            operationsPayout: {
+              include: {
+                associatePartner: { select: SAFE_USER_SUMMARY_SELECT },
+              },
+            },
+          }
+        : {}),
     },
     orderBy: { createdAt: "desc" }
   })
@@ -57,6 +66,9 @@ export default async function PlacementsPage() {
                 {isAdmin && (
                   <th className="px-6 py-4 text-right text-xs font-semibold text-muted uppercase tracking-wider">Our Share</th>
                 )}
+                {isAdmin && (
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted uppercase tracking-wider">Associate Partner</th>
+                )}
                 <th className="px-6 py-4 text-center text-xs font-semibold text-muted uppercase tracking-wider">Status</th>
               </tr>
             </thead>
@@ -78,6 +90,14 @@ export default async function PlacementsPage() {
                   <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-accent font-bold">₹{(p.placementValue).toLocaleString('en-IN')}</td>
                   {isAdmin && (
                     <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-light font-bold">₹{(p.talentonusShare).toLocaleString('en-IN')}</td>
+                  )}
+                  {isAdmin && (
+                    <td className="whitespace-nowrap px-6 py-4 text-sm text-muted">
+                      {(p as any).operationsPayout?.associatePartner
+                        ? (p as any).operationsPayout.associatePartner.name ||
+                          (p as any).operationsPayout.associatePartner.email
+                        : "None (Talentonus)"}
+                    </td>
                   )}
                   <td className="whitespace-nowrap px-6 py-4 text-center">
                     <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border
@@ -102,7 +122,7 @@ export default async function PlacementsPage() {
               ))}
               {placements.length === 0 && (
                 <tr>
-                  <td colSpan={isAdmin ? 8 : 7} className="px-6 py-12 text-sm text-muted text-center">
+                  <td colSpan={isAdmin ? 9 : 7} className="px-6 py-12 text-sm text-muted text-center">
                     No placements recorded yet. Move a candidate to "SELECTED" status to create a placement.
                   </td>
                 </tr>

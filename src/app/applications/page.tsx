@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth/next"
 
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
+import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import KanbanBoard from "@/components/KanbanBoard"
 import Link from "next/link"
 import PageHeader from "@/components/PageHeader"
@@ -24,14 +25,26 @@ export default async function ApplicationsPage() {
   const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
   let applications: any[] = []
+  let associatePartners: { id: string; name: string | null; email: string }[] = []
   try {
-    applications = await prisma.application.findMany({
-      include: {
-        candidate: true,
-        job: true,
-      },
-      orderBy: { updatedAt: "desc" }
-    })
+    const [fetchedApps, fetchedPartners] = await Promise.all([
+      prisma.application.findMany({
+        include: {
+          candidate: true,
+          job: true,
+        },
+        orderBy: { updatedAt: "desc" }
+      }),
+      isAdmin
+        ? prisma.user.findMany({
+            where: { role: "ASSOCIATE_PARTNER", status: "ACTIVE" },
+            select: SAFE_USER_SUMMARY_SELECT,
+            orderBy: { name: "asc" },
+          })
+        : Promise.resolve([])
+    ])
+    applications = fetchedApps
+    associatePartners = fetchedPartners
   } catch (e) {
     console.error("Failed to load applications")
   }
@@ -59,6 +72,7 @@ export default async function ApplicationsPage() {
         initialApplications={applications}
         isAdmin={isAdmin}
         useBrandTheme={useBrandTheme}
+        associatePartners={associatePartners}
       />
     </div>
   )

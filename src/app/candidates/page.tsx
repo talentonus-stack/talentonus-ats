@@ -120,9 +120,19 @@ export default async function CandidatesPage({
 
 
 
-  const [activeJobs, activeRecruiters] = await Promise.all([
+  const userRole = (session.user as { role?: string }).role
+  const isAdmin = userRole === "ADMIN"
+
+  const [activeJobs, activeRecruiters, associatePartners] = await Promise.all([
     prisma.job.findMany({ where: { status: "OPEN" }, select: { id: true, title: true }, orderBy: { postedDate: 'desc' } }),
-    prisma.user.findMany({ where: { status: "ACTIVE", role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } }, select: { id: true, name: true }, orderBy: { name: 'asc' } })
+    prisma.user.findMany({ where: { status: "ACTIVE", role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    isAdmin
+      ? prisma.user.findMany({
+          where: { role: "ASSOCIATE_PARTNER", status: "ACTIVE" },
+          select: SAFE_USER_SUMMARY_SELECT,
+          orderBy: { name: "asc" },
+        })
+      : Promise.resolve([])
   ]);
 
   const buildPageUrl = (page: number) => {
@@ -196,8 +206,6 @@ export default async function CandidatesPage({
     console.error("Failed to load candidates", e);
   }
 
-  const userRole = (session.user as { role?: string }).role
-  const isAdmin = userRole === "ADMIN"
   const useBrandTheme = isAdmin || userRole === "ASSOCIATE_PARTNER"
   const canEditStatus = canEditApplicationStatus(userRole)
 
@@ -265,6 +273,8 @@ export default async function CandidatesPage({
                               initialStatus={latestApp.status}
                               candidateName={`${candidate.firstName} ${candidate.lastName || ''}`.trim()}
                               canEdit={canEditStatus}
+                              isAdmin={isAdmin}
+                              associatePartners={associatePartners}
                               useBrandTheme={useBrandTheme}
                             />
                           </div>

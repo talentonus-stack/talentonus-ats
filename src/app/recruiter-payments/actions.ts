@@ -4,10 +4,26 @@ import prisma from "@/lib/prisma"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
+import {
+  OPERATIONS_SHARE_RATE,
+  canManagePayoutAllocations,
+  canReassignOperationsPayout,
+  canReassignRecruiterPayout,
+  normalizeOptionalId,
+} from "@/lib/payoutCalculations"
+
+function revalidatePayoutPaths() {
+  revalidatePath("/recruiter-payments")
+  revalidatePath("/placements")
+  revalidatePath("/recruiter")
+  revalidatePath("/recruiter/profile")
+  revalidatePath("/recruiter/earnings")
+}
 
 export async function markRecruiterPaid(placementId: string) {
   const session = await getServerSession(authOptions)
-  if (!session || (session.user as any).role !== "ADMIN") {
+  const role = (session?.user as { role?: string } | undefined)?.role
+  if (!session || !canManagePayoutAllocations(role)) {
     throw new Error("Unauthorized")
   }
 
@@ -20,15 +36,9 @@ export async function markRecruiterPaid(placementId: string) {
     throw new Error("Placement not found")
   }
 
-  console.log("MARK_RECRUITER_PAID_EXECUTED")
-  console.log("=== MARK PAID DEBUG ===")
-  console.log("placementId:", placementId)
-  console.log("applicationStatus:", placement.application?.status)
-  console.log("placementStatus:", placement.status)
-  console.log("recruiterPaymentStatus:", placement.recruiterPaymentStatus)
-  console.log("candidate:", placement.candidate?.firstName)
-  console.log("company:", placement.company?.name)
-  console.log("======================")
+  if (placement.recruiterPaymentStatus === "PAID") {
+    throw new Error("Recruiter payout is already marked as Paid.")
+  }
 
   await prisma.placement.update({
     where: { id: placementId },
@@ -39,7 +49,7 @@ export async function markRecruiterPaid(placementId: string) {
   })
 
   // --- NOTIFICATION CREATION ---
-  if (placement.recruiterPaymentStatus !== "PAID" && placement.recruiterId) {
+  if (placement.recruiterId) {
     const candidateName = `${placement.candidate?.firstName} ${placement.candidate?.lastName || ''}`.trim()
     const message = `Payment status for Candidate ${candidateName} has been updated to Paid.`
 
@@ -57,16 +67,15 @@ export async function markRecruiterPaid(placementId: string) {
   }
   // -----------------------------
 
-  revalidatePath("/recruiter-payments")
-  revalidatePath("/recruiter")
-  revalidatePath("/recruiter/profile")
+  revalidatePayoutPaths()
 
   return { success: true }
 }
 
 export async function markOperationsSharePaid(operationsPayoutId: string) {
   const session = await getServerSession(authOptions)
-  if (!session || (session.user as any).role !== "ADMIN") {
+  const role = (session?.user as { role?: string } | undefined)?.role
+  if (!session || !canManagePayoutAllocations(role)) {
     throw new Error("Unauthorized")
   }
 
@@ -77,6 +86,10 @@ export async function markOperationsSharePaid(operationsPayoutId: string) {
 
   if (!op) {
     throw new Error("Operations Payout not found")
+  }
+
+  if (op.status === "PAID") {
+    throw new Error("Operations Share Payout is already marked as Paid.")
   }
 
   if (op.placement && op.placement.application?.status === 'SELECTED') {
@@ -92,24 +105,263 @@ export async function markOperationsSharePaid(operationsPayoutId: string) {
   })
 
   // --- NOTIFICATION CREATION ---
-  if (op.status !== "PAID") {
-    const message = `Operations Share payout for ${op.candidateName} has been updated to Paid.`
-    try {
-      await prisma.notification.create({
-        data: {
-          userId: op.associatePartnerId,
-          message,
-          type: "SUCCESS",
-        }
-      })
-    } catch (notifError) {
-      console.error("Failed to create notification:", notifError)
-    }
+  const message = `Operations Share payout for ${op.candidateName} has been updated to Paid.`
+  try {
+    await prisma.notification.create({
+      data: {
+        userId: op.associatePartnerId,
+        message,
+        type: "SUCCESS",
+      }
+    })
+  } catch (notifError) {
+    console.error("Failed to create notification:", notifError)
   }
   // -----------------------------
 
-  revalidatePath("/recruiter-payments")
-  revalidatePath("/recruiter")
+  revalidatePayoutPaths()
 
+  return { success: true }
+}
+
+export async function reassignPlacementRecruiter(placementId: string, newRecruiterId: string) {
+  const session = await getServerSession(authOptions)
+  const adminUser = session?.user as { id?: string; role?: string } | undefined
+  if (!session || !canManagePayoutAllocations(adminUser?.role) || !adminUser?.id) {
+    throw new Error("Unauthorized")
+  }
+
+  const cleanPlacementId = normalizeOptionalId(placementId)
+  const cleanRecruiterId = normalizeOptionalId(newRecruiterId)
+  if (!cleanPlacementId || !cleanRecruiterId) {
+    throw new Error("Valid placement and recruiter are required.")
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const placement = await tx.placement.findUnique({
+      where: { id: cleanPlacementId },
+      include: {
+        candidate: true,
+        company: true,
+        operationsPayout: true,
+      },
+    })
+
+    if (!placement) {
+      throw new Error("Placement not found.")
+    }
+
+    if (!canReassignRecruiterPayout(placement.recruiterPaymentStatus)) {
+      throw new Error("Recruiter payout has already been marked as Paid and cannot be reassigned.")
+    }
+
+    if (placement.recruiterId === cleanRecruiterId) {
+      throw new Error("The selected recruiter is already assigned to this placement.")
+    }
+
+    const newRecruiter = await tx.user.findFirst({
+      where: {
+        id: cleanRecruiterId,
+        role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] },
+        status: "ACTIVE",
+      },
+      select: {
+        id: true,
+        commissionPercentage: true,
+      },
+    })
+
+    if (!newRecruiter) {
+      throw new Error("Selected recruiter is invalid or inactive.")
+    }
+
+    const newCommPct = newRecruiter.commissionPercentage || 0
+    const newRecruiterShare = placement.placementValue * (newCommPct / 100)
+    const newTalentonusShare = placement.placementValue - newRecruiterShare
+
+    const updatedPlacement = await tx.placement.updateMany({
+      where: {
+        id: placement.id,
+        recruiterPaymentStatus: "PENDING",
+      },
+      data: {
+        recruiterId: newRecruiter.id,
+        recruiterCommissionPercentage: newCommPct,
+        recruiterShare: newRecruiterShare,
+        talentonusShare: newTalentonusShare,
+      },
+    })
+
+    if (updatedPlacement.count === 0) {
+      throw new Error("Recruiter payout has already been marked as Paid and cannot be reassigned.")
+    }
+
+    const previousOpsShare = placement.operationsPayout?.amount ?? 0
+    let newOpsShare = previousOpsShare
+
+    // Sync pending OperationsPayout if present & unpaid; never modify Paid operations payout
+    if (placement.operationsPayout && canReassignOperationsPayout(placement.operationsPayout.status)) {
+      newOpsShare = newTalentonusShare * OPERATIONS_SHARE_RATE
+      await tx.operationsPayout.updateMany({
+        where: {
+          id: placement.operationsPayout.id,
+          status: "PENDING",
+        },
+        data: { amount: newOpsShare },
+      })
+    }
+
+    await tx.payoutAllocationAudit.create({
+      data: {
+        placementId: placement.id,
+        applicationId: placement.applicationId,
+        actionType: "RECRUITER_REASSIGNED",
+        changedById: adminUser.id!,
+        previousRecruiterId: placement.recruiterId,
+        newRecruiterId: newRecruiter.id,
+        previousAssociatePartnerId: placement.operationsPayout?.associatePartnerId ?? null,
+        newAssociatePartnerId: placement.operationsPayout?.associatePartnerId ?? null,
+        previousRecruiterShare: placement.recruiterShare,
+        newRecruiterShare,
+        previousOperationsShare: previousOpsShare,
+        newOperationsShare: newOpsShare,
+        note: "Admin reassigned pending recruiter payout",
+      },
+    })
+  })
+
+  revalidatePayoutPaths()
+  return { success: true }
+}
+
+export async function reassignOperationsPartner(
+  placementId: string,
+  newAssociatePartnerId: string | null
+) {
+  const session = await getServerSession(authOptions)
+  const adminUser = session?.user as { id?: string; role?: string } | undefined
+  if (!session || !canManagePayoutAllocations(adminUser?.role) || !adminUser?.id) {
+    throw new Error("Unauthorized")
+  }
+
+  const cleanPlacementId = normalizeOptionalId(placementId)
+  if (!cleanPlacementId) {
+    throw new Error("Valid placement is required.")
+  }
+  const targetApId = normalizeOptionalId(newAssociatePartnerId)
+
+  await prisma.$transaction(async (tx) => {
+    const placement = await tx.placement.findUnique({
+      where: { id: cleanPlacementId },
+      include: {
+        candidate: true,
+        company: true,
+        operationsPayout: true,
+      },
+    })
+
+    if (!placement) {
+      throw new Error("Placement not found.")
+    }
+
+    if (placement.operationsPayout && !canReassignOperationsPayout(placement.operationsPayout.status)) {
+      throw new Error(
+        "Operations Share Payout has already been marked as Paid and cannot be reassigned."
+      )
+    }
+
+    const currentApId = placement.operationsPayout?.associatePartnerId ?? null
+    if (currentApId === targetApId) {
+      throw new Error("This Associate Partner allocation is already active for this placement.")
+    }
+
+    if (targetApId) {
+      const validAp = await tx.user.findFirst({
+        where: {
+          id: targetApId,
+          role: "ASSOCIATE_PARTNER",
+          status: "ACTIVE",
+        },
+        select: { id: true },
+      })
+      if (!validAp) {
+        throw new Error("Selected Associate Partner is invalid or inactive.")
+      }
+    }
+
+    const previousOpsShare = placement.operationsPayout?.amount ?? 0
+    let newOpsShare = 0
+
+    if (targetApId) {
+      const candidateName = `${placement.candidate.firstName} ${placement.candidate.lastName || ""}`.trim()
+      const companyName = placement.company.name
+
+      if (placement.operationsPayout) {
+        newOpsShare = placement.operationsPayout.amount
+        const updatedOps = await tx.operationsPayout.updateMany({
+          where: {
+            id: placement.operationsPayout.id,
+            status: "PENDING",
+          },
+          data: {
+            associatePartnerId: targetApId,
+            candidateName,
+            companyName,
+          },
+        })
+        if (updatedOps.count === 0) {
+          throw new Error(
+            "Operations Share Payout has already been marked as Paid and cannot be reassigned."
+          )
+        }
+      } else {
+        newOpsShare = placement.talentonusShare * OPERATIONS_SHARE_RATE
+        await tx.operationsPayout.create({
+          data: {
+            placementId: placement.id,
+            associatePartnerId: targetApId,
+            amount: newOpsShare,
+            candidateName,
+            companyName,
+          },
+        })
+      }
+    } else if (placement.operationsPayout) {
+      const deletedOps = await tx.operationsPayout.deleteMany({
+        where: {
+          id: placement.operationsPayout.id,
+          status: "PENDING",
+        },
+      })
+      if (deletedOps.count === 0) {
+        throw new Error(
+          "Operations Share Payout has already been marked as Paid and cannot be reassigned."
+        )
+      }
+      newOpsShare = 0
+    }
+
+    await tx.payoutAllocationAudit.create({
+      data: {
+        placementId: placement.id,
+        applicationId: placement.applicationId,
+        actionType: "ASSOCIATE_PARTNER_REASSIGNED",
+        changedById: adminUser.id!,
+        previousRecruiterId: placement.recruiterId,
+        newRecruiterId: placement.recruiterId,
+        previousAssociatePartnerId: currentApId,
+        newAssociatePartnerId: targetApId,
+        previousRecruiterShare: placement.recruiterShare,
+        newRecruiterShare: placement.recruiterShare,
+        previousOperationsShare: previousOpsShare,
+        newOperationsShare: newOpsShare,
+        note: targetApId
+          ? "Admin updated Associate Partner operations share allocation"
+          : "Admin cleared Associate Partner allocation; full Talentonus stack retained",
+      },
+    })
+  })
+
+  revalidatePayoutPaths()
   return { success: true }
 }

@@ -11,12 +11,14 @@ export const dynamic = "force-dynamic"
 
 export default async function RecruiterPaymentsPage() {
   const session = await getServerSession(authOptions)
-  if (!session || !["ADMIN", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
+  const sessionUser = session?.user as { id?: string; role?: string } | undefined
+  if (!session || !sessionUser?.role || !["ADMIN", "ASSOCIATE_PARTNER"].includes(sessionUser.role)) {
     redirect("/login")
   }
 
-  const isAdmin = (session.user as any).role === "ADMIN";
-  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER";
+  const isAdmin = sessionUser.role === "ADMIN"
+  const useBrandTheme = isAdmin || sessionUser.role === "ASSOCIATE_PARTNER"
+  const currentUserId = sessionUser.id || ""
 
   // Fetch only placements that have a recruiter attached
   let placements = await prisma.placement.findMany({
@@ -26,7 +28,8 @@ export default async function RecruiterPaymentsPage() {
       company: true,
       job: true,
       recruiter: { select: SAFE_USER_SUMMARY_SELECT },
-      application: true
+      application: true,
+      ...(isAdmin ? { operationsPayout: { select: { id: true, status: true, amount: true, associatePartnerId: true } } } : {}),
     },
     orderBy: { createdAt: "desc" }
   })
@@ -36,11 +39,13 @@ export default async function RecruiterPaymentsPage() {
     placements = placements.map(p => ({
       ...p,
       talentonusShare: 0,
-      placementValue: 0 // Optional: User requested "Remove the Placement Value column from the Associate Partner view". We will 0 it out for security.
+      placementValue: 0
     }))
   }
 
+  // Operations Share Payouts: Admin sees all; Associate Partner sees strictly their own allocated earnings
   const operationsPayouts = await prisma.operationsPayout.findMany({
+    where: isAdmin ? {} : { associatePartnerId: currentUserId },
     include: {
       associatePartner: { select: SAFE_USER_SUMMARY_SELECT },
       placement: {
@@ -52,6 +57,64 @@ export default async function RecruiterPaymentsPage() {
     orderBy: { createdAt: "desc" }
   })
 
+  // Admin-only data: unallocated placements, eligible recruiters/partners, and allocation audit trail
+  let unallocatedPlacements: any[] = []
+  let eligibleRecruiters: { id: string; name: string | null; email: string; role: string; commissionPercentage: number | null }[] = []
+  let associatePartners: { id: string; name: string | null; email: string }[] = []
+  let auditLogs: any[] = []
+
+  if (isAdmin) {
+    const [unallocated, recruiters, partners] = await Promise.all([
+      prisma.placement.findMany({
+        where: { operationsPayout: null },
+        include: {
+          candidate: true,
+          company: true,
+          job: true,
+          recruiter: { select: SAFE_USER_SUMMARY_SELECT },
+          application: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.user.findMany({
+        where: { role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] }, status: "ACTIVE" },
+        select: { id: true, name: true, email: true, role: true, commissionPercentage: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.user.findMany({
+        where: { role: "ASSOCIATE_PARTNER", status: "ACTIVE" },
+        select: SAFE_USER_SUMMARY_SELECT,
+        orderBy: { name: "asc" },
+      }),
+    ])
+    unallocatedPlacements = unallocated
+    eligibleRecruiters = recruiters
+    associatePartners = partners
+
+    try {
+      auditLogs = await prisma.payoutAllocationAudit.findMany({
+        include: {
+          placement: {
+            include: {
+              candidate: true,
+              company: true,
+              job: true,
+            },
+          },
+          changedBy: { select: SAFE_USER_SUMMARY_SELECT },
+          previousRecruiter: { select: SAFE_USER_SUMMARY_SELECT },
+          newRecruiter: { select: SAFE_USER_SUMMARY_SELECT },
+          previousAssociatePartner: { select: SAFE_USER_SUMMARY_SELECT },
+          newAssociatePartner: { select: SAFE_USER_SUMMARY_SELECT },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+      })
+    } catch {
+      auditLogs = []
+    }
+  }
+
   return (
     <div className="animate-fade-in max-w-7xl mx-auto">
       <PageHeader
@@ -60,7 +123,16 @@ export default async function RecruiterPaymentsPage() {
         icon={Wallet}
       />
 
-      <RecruiterPaymentsClient placements={placements} operationsPayouts={operationsPayouts} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
+      <RecruiterPaymentsClient
+        placements={placements}
+        operationsPayouts={operationsPayouts}
+        unallocatedPlacements={unallocatedPlacements}
+        eligibleRecruiters={eligibleRecruiters}
+        associatePartners={associatePartners}
+        auditLogs={auditLogs}
+        isAdmin={isAdmin}
+        useBrandTheme={useBrandTheme}
+      />
     </div>
   )
 }

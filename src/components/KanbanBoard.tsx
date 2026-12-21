@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { PIPELINE_STATUSES } from "@/lib/applicationStatus"
 import ApplicationStatusModals, {
   ApplicationTransitionPayload,
+  AssociatePartnerOption,
   doesTransitionRequireModal,
   PendingStatusTransition,
 } from "@/components/ApplicationStatusModals"
@@ -16,7 +17,17 @@ type Application = {
   job: { title: string }
 }
 
-export default function KanbanBoard({ initialApplications, isAdmin = false, useBrandTheme = false }: { initialApplications: Application[]; isAdmin?: boolean; useBrandTheme?: boolean }) {
+export default function KanbanBoard({
+  initialApplications,
+  isAdmin = false,
+  useBrandTheme = false,
+  associatePartners = [],
+}: {
+  initialApplications: Application[]
+  isAdmin?: boolean
+  useBrandTheme?: boolean
+  associatePartners?: AssociatePartnerOption[]
+}) {
   const showBrandTheme = isAdmin || useBrandTheme
   const [applications, setApplications] = useState(initialApplications)
   const [toastMessage, setToastMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null)
@@ -101,6 +112,8 @@ export default function KanbanBoard({ initialApplications, isAdmin = false, useB
           key={pendingTransition ? `${pendingTransition.appId}-${pendingTransition.newStatus}` : "none"}
           pendingTransition={pendingTransition}
           showBrandTheme={showBrandTheme}
+          isAdmin={isAdmin}
+          associatePartners={associatePartners}
           onConfirm={performStatusUpdate}
           onCancel={() => {
             setPendingTransition(null)

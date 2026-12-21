@@ -63,6 +63,12 @@ model User {
   bankDetails BankDetails?
 
   operationsPayouts OperationsPayout[]
+
+  allocationAuditsPerformed PayoutAllocationAudit[] @relation("AuditChangedBy")
+  auditPrevRecruiter        PayoutAllocationAudit[] @relation("AuditPrevRecruiter")
+  auditNewRecruiter         PayoutAllocationAudit[] @relation("AuditNewRecruiter")
+  auditPrevAssociatePartner PayoutAllocationAudit[] @relation("AuditPrevAP")
+  auditNewAssociatePartner  PayoutAllocationAudit[] @relation("AuditNewAP")
 }
 
 model BankDetails {
@@ -301,6 +307,7 @@ model Placement {
   updatedAt DateTime @updatedAt
 
   operationsPayout OperationsPayout?
+  allocationAudits PayoutAllocationAudit[]
 }
 
 enum PayoutStatus {
@@ -325,6 +332,35 @@ model OperationsPayout {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model PayoutAllocationAudit {
+  id                         String   @id @default(cuid())
+  placementId                String
+  applicationId              String
+  actionType                 String
+  changedById                String
+  previousRecruiterId        String?
+  newRecruiterId             String?
+  previousAssociatePartnerId String?
+  newAssociatePartnerId      String?
+  previousRecruiterShare     Float?
+  newRecruiterShare          Float?
+  previousOperationsShare    Float?
+  newOperationsShare         Float?
+  note                       String?
+  createdAt                  DateTime @default(now())
+
+  placement                Placement @relation(fields: [placementId], references: [id], onDelete: Cascade)
+  changedBy                User      @relation("AuditChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
+  previousRecruiter        User?     @relation("AuditPrevRecruiter", fields: [previousRecruiterId], references: [id], onDelete: SetNull)
+  newRecruiter             User?     @relation("AuditNewRecruiter", fields: [newRecruiterId], references: [id], onDelete: SetNull)
+  previousAssociatePartner User?     @relation("AuditPrevAP", fields: [previousAssociatePartnerId], references: [id], onDelete: SetNull)
+  newAssociatePartner      User?     @relation("AuditNewAP", fields: [newAssociatePartnerId], references: [id], onDelete: SetNull)
+
+  @@index([placementId])
+  @@index([applicationId])
+  @@index([createdAt])
 }
 
 enum PasswordResetStatus {

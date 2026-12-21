@@ -7,6 +7,7 @@ import { Check, ChevronDown, Loader2 } from "lucide-react"
 import ApplicationStatusBadge, { getApplicationStatusColorClass } from "@/components/ApplicationStatusBadge"
 import ApplicationStatusModals, {
   ApplicationTransitionPayload,
+  AssociatePartnerOption,
   doesTransitionRequireModal,
   PendingStatusTransition,
 } from "@/components/ApplicationStatusModals"
@@ -17,6 +18,8 @@ interface EditableApplicationStatusBadgeProps {
   initialStatus: string
   candidateName: string
   canEdit: boolean
+  isAdmin?: boolean
+  associatePartners?: AssociatePartnerOption[]
   useBrandTheme?: boolean
 }
 
@@ -32,6 +35,8 @@ export default function EditableApplicationStatusBadge({
   initialStatus,
   candidateName,
   canEdit,
+  isAdmin = false,
+  associatePartners = [],
   useBrandTheme = true,
 }: EditableApplicationStatusBadgeProps) {
   const router = useRouter()
@@ -263,6 +268,8 @@ export default function EditableApplicationStatusBadge({
             key={`${pendingTransition.appId}-${pendingTransition.newStatus}`}
             pendingTransition={pendingTransition}
             showBrandTheme={useBrandTheme}
+            isAdmin={isAdmin}
+            associatePartners={associatePartners}
             isSubmitting={isSaving}
             onConfirm={persistStatusChange}
             onCancel={() => {

@@ -4,6 +4,13 @@ import prisma from "@/lib/prisma"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { canEditApplicationStatus, isValidApplicationStatus } from "@/lib/applicationStatus"
+import {
+  calculatePlacementShares,
+  canManagePayoutAllocations,
+  canReassignOperationsPayout,
+  canReassignRecruiterPayout,
+  normalizeOptionalId,
+} from "@/lib/payoutCalculations"
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +20,9 @@ function revalidateApplicationPaths(candidateId: string) {
   revalidatePath("/")
   revalidatePath("/jobs")
   revalidatePath(`/candidates/${candidateId}`)
+  revalidatePath("/recruiter-payments")
+  revalidatePath("/placements")
+  revalidatePath("/recruiter/earnings")
 }
 
 export async function PATCH(
@@ -23,6 +33,7 @@ export async function PATCH(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
+  const userId = (session.user as { id?: string }).id
   const userRole = (session.user as { role?: string }).role
   if (!canEditApplicationStatus(userRole)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
@@ -36,8 +47,12 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid request payload" }, { status: 400 })
     }
 
-    const { status, offeredCTC, expectedJoiningDate, interviewData, interviewOutcome } = body
+    const { status, offeredCTC, expectedJoiningDate, interviewData, interviewOutcome, associatePartnerId } = body
     let statusChangeReason = body.statusChangeReason
+
+    if (associatePartnerId !== undefined && !canManagePayoutAllocations(userRole)) {
+      return NextResponse.json({ error: "Only Admin can allocate Associate Partners." }, { status: 403 })
+    }
 
     if (!isValidApplicationStatus(status)) {
       return NextResponse.json({ error: "Invalid application status" }, { status: 400 })
@@ -59,7 +74,11 @@ export async function PATCH(
       include: {
         job: true,
         candidate: true,
-        placement: true
+        placement: {
+          include: {
+            operationsPayout: true
+          }
+        }
       }
     })
 
@@ -134,14 +153,47 @@ export async function PATCH(
       const companyFeePct = application.job.company?.recruitmentFeePercentage || 0
       const recruiterCommPct = application.candidate.recruiter?.commissionPercentage || 0
 
-      const placementValue = finalCTC * (companyFeePct / 100)
-      const recruiterShare = placementValue * (recruiterCommPct / 100)
-      const talentonusShare = placementValue - recruiterShare
+      const {
+        placementValue,
+        recruiterShare,
+        talentonusShare,
+      } = calculatePlacementShares(finalCTC, companyFeePct, recruiterCommPct)
 
-      computedRecruiterShare = recruiterShare;
+      const requestedAssociatePartnerId = normalizeOptionalId(associatePartnerId)
+      const hasExplicitApSelection = associatePartnerId !== undefined
+      const isRecruiterPaid = !canReassignRecruiterPayout(previousApplication.placement?.recruiterPaymentStatus)
+      const existingOpsPayoutSnapshot = previousApplication.placement?.operationsPayout
+      const isOpsPaid = !canReassignOperationsPayout(existingOpsPayoutSnapshot?.status)
+
+      if (canManagePayoutAllocations(userRole) && hasExplicitApSelection && requestedAssociatePartnerId) {
+        const validAp = await prisma.user.findFirst({
+          where: { id: requestedAssociatePartnerId, role: "ASSOCIATE_PARTNER", status: "ACTIVE" },
+          select: { id: true },
+        })
+        if (!validAp) {
+          return NextResponse.json({ error: "Selected Associate Partner is invalid or inactive." }, { status: 400 })
+        }
+      }
+
+      if (
+        canManagePayoutAllocations(userRole) &&
+        hasExplicitApSelection &&
+        isOpsPaid &&
+        existingOpsPayoutSnapshot &&
+        requestedAssociatePartnerId !== existingOpsPayoutSnapshot.associatePartnerId
+      ) {
+        return NextResponse.json(
+          { error: "Associate Partner allocation is locked because the Operations Share Payout has already been marked as Paid." },
+          { status: 400 }
+        )
+      }
+
+      computedRecruiterShare = isRecruiterPaid && previousApplication.placement
+        ? previousApplication.placement.recruiterShare
+        : recruiterShare;
 
       // Check if share amount actually changed during this update
-      if (previousApplication.placement && previousApplication.placement.recruiterShare !== recruiterShare) {
+      if (!isRecruiterPaid && previousApplication.placement && previousApplication.placement.recruiterShare !== recruiterShare) {
         isShareAmountChanged = true;
         newShareAmount = recruiterShare;
       }
@@ -188,11 +240,15 @@ export async function PATCH(
         const placement = await tx.placement.upsert({
           where: { applicationId: id },
           update: {
-            offeredCTC: finalCTC,
-            placementValue,
-            recruiterCommissionPercentage: recruiterCommPct,
-            recruiterShare,
-            talentonusShare,
+            ...(isRecruiterPaid
+              ? {}
+              : {
+                  offeredCTC: finalCTC,
+                  placementValue,
+                  recruiterCommissionPercentage: recruiterCommPct,
+                  recruiterShare,
+                  talentonusShare,
+                }),
             status: 'SELECTED',
             expectedJoiningDate: parsedJoiningDate
           },
@@ -212,41 +268,96 @@ export async function PATCH(
           }
         })
 
-        // Operations Payout Logic
-        // Dynamically find the Associate Partner instead of relying on env vars
-        const opsPartner = await tx.user.findFirst({ where: { role: 'ASSOCIATE_PARTNER' }, select: { id: true } });
+        // Admin-controlled Operations Share (Associate Partner) allocation
+        const existingOpsPayout = await tx.operationsPayout.findUnique({
+          where: { placementId: placement.id }
+        });
 
-        if (opsPartner) {
-          const isSelfSourced = application.candidate.recruiterId === opsPartner.id;
+        const candidateName = `${application.candidate.firstName} ${application.candidate.lastName || ''}`.trim()
+        const companyName = application.job.company?.name || 'Unknown Company'
+        const effectiveOpsShareAmount = placement.talentonusShare * 0.25
 
-          // Explicit requirement: if Roshni is the recruiter, operationsPayout is NOT created.
-          if (!isSelfSourced) {
-            const operationsShareAmount = talentonusShare * 0.25;
-
-            const existingOpsPayout = await tx.operationsPayout.findUnique({
-              where: { placementId: placement.id }
-            });
-
-            // Do not update amount if it's already PAID
-            if (!existingOpsPayout || existingOpsPayout.status !== 'PAID') {
-              const candidateName = `${application.candidate.firstName} ${application.candidate.lastName || ''}`.trim()
-              const companyName = application.job.company?.name || 'Unknown Company'
-
+        if (canManagePayoutAllocations(userRole)) {
+          if (existingOpsPayout && !canReassignOperationsPayout(existingOpsPayout.status)) {
+            if (hasExplicitApSelection && requestedAssociatePartnerId !== existingOpsPayout.associatePartnerId) {
+              throw new Error("Associate Partner allocation is locked because the Operations Share Payout has already been marked as Paid.");
+            }
+          } else if (hasExplicitApSelection) {
+            if (requestedAssociatePartnerId) {
               await tx.operationsPayout.upsert({
                 where: { placementId: placement.id },
                 update: {
-                  amount: operationsShareAmount
+                  associatePartnerId: requestedAssociatePartnerId,
+                  amount: effectiveOpsShareAmount,
+                  candidateName,
+                  companyName,
                 },
                 create: {
                   placementId: placement.id,
-                  associatePartnerId: opsPartner.id,
-                  amount: operationsShareAmount,
-                  candidateName: candidateName,
-                  companyName: companyName
-                }
-              })
+                  associatePartnerId: requestedAssociatePartnerId,
+                  amount: effectiveOpsShareAmount,
+                  candidateName,
+                  companyName,
+                },
+              });
+
+              if (userId) {
+                await tx.payoutAllocationAudit.create({
+                  data: {
+                    placementId: placement.id,
+                    applicationId: id,
+                    actionType: existingOpsPayout ? "ASSOCIATE_PARTNER_REASSIGNED" : "INITIAL_ALLOCATION",
+                    changedById: userId,
+                    previousRecruiterId: placement.recruiterId,
+                    newRecruiterId: placement.recruiterId,
+                    previousAssociatePartnerId: existingOpsPayout?.associatePartnerId ?? null,
+                    newAssociatePartnerId: requestedAssociatePartnerId,
+                    previousRecruiterShare: placement.recruiterShare,
+                    newRecruiterShare: placement.recruiterShare,
+                    previousOperationsShare: existingOpsPayout?.amount ?? 0,
+                    newOperationsShare: effectiveOpsShareAmount,
+                    note: existingOpsPayout ? "Updated Associate Partner allocation during selection" : "Initial Associate Partner allocation on Selected",
+                  },
+                });
+              }
+            } else {
+              if (existingOpsPayout) {
+                await tx.operationsPayout.delete({
+                  where: { id: existingOpsPayout.id },
+                });
+              }
+
+              if (userId) {
+                await tx.payoutAllocationAudit.create({
+                  data: {
+                    placementId: placement.id,
+                    applicationId: id,
+                    actionType: existingOpsPayout ? "ASSOCIATE_PARTNER_REASSIGNED" : "INITIAL_ALLOCATION",
+                    changedById: userId,
+                    previousRecruiterId: placement.recruiterId,
+                    newRecruiterId: placement.recruiterId,
+                    previousAssociatePartnerId: existingOpsPayout?.associatePartnerId ?? null,
+                    newAssociatePartnerId: null,
+                    previousRecruiterShare: placement.recruiterShare,
+                    newRecruiterShare: placement.recruiterShare,
+                    previousOperationsShare: existingOpsPayout?.amount ?? 0,
+                    newOperationsShare: 0,
+                    note: "Selected No Associate Partner; full Talentonus stack retained",
+                  },
+                });
+              }
             }
+          } else if (existingOpsPayout && canReassignOperationsPayout(existingOpsPayout.status)) {
+            await tx.operationsPayout.update({
+              where: { id: existingOpsPayout.id },
+              data: { amount: effectiveOpsShareAmount },
+            });
           }
+        } else if (existingOpsPayout && canReassignOperationsPayout(existingOpsPayout.status)) {
+          await tx.operationsPayout.update({
+            where: { id: existingOpsPayout.id },
+            data: { amount: effectiveOpsShareAmount },
+          });
         }
 
         return updated
@@ -322,9 +433,15 @@ export async function PATCH(
           },
         });
 
-        // Remove placement if moving backwards
-        const placement = await tx.placement.findUnique({ where: { applicationId: id } });
+        // Remove placement if moving backwards (only if no payouts are Paid)
+        const placement = await tx.placement.findUnique({
+          where: { applicationId: id },
+          include: { operationsPayout: true }
+        });
         if (placement) {
+          if (!canReassignRecruiterPayout(placement.recruiterPaymentStatus) || !canReassignOperationsPayout(placement.operationsPayout?.status)) {
+            throw new Error("Cannot revert application stage because a payout has already been marked as Paid.");
+          }
           // Explicitly delete PENDING Operations Payouts
           await tx.operationsPayout.deleteMany({
             where: { placementId: placement.id, status: 'PENDING' }
@@ -432,9 +549,15 @@ export async function PATCH(
 
 
 
-        // If moving FROM Selected TO any other status (e.g., BACKED_OUT, REJECTED), remove placement
-        const placement = await tx.placement.findUnique({ where: { applicationId: id } });
+        // If moving FROM Selected TO any other status (e.g., BACKED_OUT, REJECTED), remove placement unless payouts are Paid
+        const placement = await tx.placement.findUnique({
+          where: { applicationId: id },
+          include: { operationsPayout: true }
+        });
         if (placement) {
+          if (!canReassignRecruiterPayout(placement.recruiterPaymentStatus) || !canReassignOperationsPayout(placement.operationsPayout?.status)) {
+            throw new Error("Cannot revert placement because a payout has already been marked as Paid.");
+          }
           await tx.operationsPayout.deleteMany({
             where: { placementId: placement.id, status: 'PENDING' }
           });
@@ -535,11 +658,16 @@ export async function PATCH(
 
     revalidateApplicationPaths(previousApplication.candidateId)
     return NextResponse.json(finalUpdatedApplication)
-  } catch (error: any) {
-
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to update application status"
     console.error("Application Update Error:", error)
-    console.error("Error Name:", error.name)
-    console.error("Error Message:", error.message)
+    if (
+      message === "Invalid interview outcome provided." ||
+      message.startsWith("Cannot revert") ||
+      message.startsWith("Associate Partner allocation is locked")
+    ) {
+      return NextResponse.json({ error: message }, { status: 400 })
+    }
     return NextResponse.json({ error: "Failed to update application status" }, { status: 500 })
   }
 }

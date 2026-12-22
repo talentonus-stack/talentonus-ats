@@ -4,13 +4,17 @@ import fs from "node:fs"
 import path from "node:path"
 import {
   OPERATIONS_SHARE_RATE,
+  calculateOperationsShare,
   calculatePlacementShares,
+  calculateSharesFromPlacementValue,
+  calculateTalentonusRetainedShare,
   canManagePayoutAllocations,
   canReassignOperationsPayout,
   canReassignRecruiterPayout,
   isAssociatePartnerEligible,
   isRecruiterRoleEligible,
   normalizeOptionalId,
+  roundCurrency,
 } from "./payoutCalculations"
 
 test("calculatePlacementShares preserves exact 60/40/25 Talentonus revenue-sharing formula", () => {
@@ -20,7 +24,48 @@ test("calculatePlacementShares preserves exact 60/40/25 Talentonus revenue-shari
   assert.equal(shares.talentonusShare, 42000)
   assert.equal(OPERATIONS_SHARE_RATE, 0.25)
   assert.equal(shares.operationsShareAmount, 10500)
-  assert.equal(shares.talentonusShare - shares.operationsShareAmount, 31500)
+  assert.equal(shares.talentonusRetainedShare, 31500)
+  assert.equal(calculateTalentonusRetainedShare(shares.talentonusShare, 0), 42000)
+})
+
+test("Admin-direct placement (0% recruiter) allocates 100% stack to Talentonus and 25% of stack when AP assigned", () => {
+  const shares = calculatePlacementShares(1000000, 7, 0)
+  assert.equal(shares.placementValue, 70000)
+  assert.equal(shares.recruiterShare, 0)
+  assert.equal(shares.talentonusShare, 70000)
+  assert.equal(shares.operationsShareAmount, 17500)
+  assert.equal(shares.talentonusRetainedShare, 52500)
+})
+
+test("recruiter reassignment recalculates shares cleanly from locked placementValue without floating-point drift", () => {
+  const reassigned = calculateSharesFromPlacementValue(70000, 30)
+  assert.equal(reassigned.placementValue, 70000)
+  assert.equal(reassigned.recruiterShare, 21000)
+  assert.equal(reassigned.talentonusShare, 49000)
+  assert.equal(reassigned.operationsShareAmount, 12250)
+  assert.equal(reassigned.talentonusRetainedShare, 36750)
+
+  const fractional = calculatePlacementShares(1234567, 7, 40)
+  assert.equal(fractional.placementValue, 86419.69)
+  assert.equal(fractional.recruiterShare, 34567.88)
+  assert.equal(fractional.talentonusShare, 51851.81)
+  assert.equal(
+    roundCurrency(fractional.recruiterShare + fractional.talentonusShare),
+    fractional.placementValue
+  )
+  assert.equal(
+    roundCurrency(fractional.operationsShareAmount + fractional.talentonusRetainedShare),
+    fractional.talentonusShare
+  )
+})
+
+test("percentage validation rejects negative or >100% rates and guards zero operations share", () => {
+  assert.throws(() => calculatePlacementShares(1000000, -5, 40), /Company recruitment fee percentage/)
+  assert.throws(() => calculatePlacementShares(1000000, 105, 40), /Company recruitment fee percentage/)
+  assert.throws(() => calculatePlacementShares(1000000, 7, -1), /Recruiter commission percentage/)
+  assert.throws(() => calculatePlacementShares(1000000, 7, 101), /Recruiter commission percentage/)
+  assert.equal(calculateOperationsShare(0), 0)
+  assert.equal(calculateOperationsShare(-500), 0)
 })
 
 test("paid locks enforce independent recruiter and operations share status rules", () => {
@@ -65,6 +110,12 @@ test("associate partner operations share visibility is scoped to logged-in partn
     "utf8"
   )
   assert.equal(earningsPage.includes("where: { associatePartnerId: userId }"), true)
+
+  const placementsPage = fs.readFileSync(
+    path.resolve(process.cwd(), "src/app/placements/page.tsx"),
+    "utf8"
+  )
+  assert.equal(placementsPage.includes("talentonusShare: 0"), true)
 })
 
 test("applications route does not auto-allocate via arbitrary findFirst Associate Partner", () => {

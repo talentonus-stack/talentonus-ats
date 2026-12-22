@@ -4,6 +4,10 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Lock, ArrowLeftRight, History } from "lucide-react"
 import {
+  calculateOperationsShare,
+  calculateSharesFromPlacementValue,
+} from "@/lib/payoutCalculations"
+import {
   markRecruiterPaid,
   markOperationsSharePaid,
   reassignPlacementRecruiter,
@@ -113,9 +117,10 @@ export default function RecruiterPaymentsClient({
   }
 
   const openRecruiterReassignModal = (p: any) => {
+    const hasActiveCurrent = eligibleRecruiters.some((r) => r.id === p.recruiterId)
     setRecruiterModal({
       placement: p,
-      selectedRecruiterId: p.recruiterId || "",
+      selectedRecruiterId: hasActiveCurrent ? p.recruiterId || "" : "",
     })
   }
 
@@ -163,7 +168,7 @@ export default function RecruiterPaymentsClient({
       companyName: p.company?.name || "Unknown Company",
       currentPartnerId: "",
       currentPartnerName: "No Associate Partner",
-      opsShareAmount: (p.talentonusShare || 0) * 0.25,
+      opsShareAmount: calculateOperationsShare(p.talentonusShare || 0),
       selectedPartnerId: "",
     })
   }
@@ -195,14 +200,16 @@ export default function RecruiterPaymentsClient({
   const selectedRecruiterPreview = recruiterModal
     ? eligibleRecruiters.find((r) => r.id === recruiterModal.selectedRecruiterId)
     : null
-  const previewRecruiterShare =
+  const previewRecruiterCalc =
     recruiterModal && selectedRecruiterPreview
-      ? recruiterModal.placement.placementValue * ((selectedRecruiterPreview.commissionPercentage || 0) / 100)
+      ? calculateSharesFromPlacementValue(
+          recruiterModal.placement.placementValue,
+          selectedRecruiterPreview.commissionPercentage || 0
+        )
       : null
-  const previewTalentonusShare =
-    recruiterModal && previewRecruiterShare !== null
-      ? recruiterModal.placement.placementValue - previewRecruiterShare
-      : null
+  const previewRecruiterShare = previewRecruiterCalc?.recruiterShare ?? null
+  const previewTalentonusShare = previewRecruiterCalc?.talentonusShare ?? null
+  const previewOperationsShare = previewRecruiterCalc?.operationsShareAmount ?? null
 
   return (
     <>
@@ -571,7 +578,7 @@ export default function RecruiterPaymentsClient({
                       ₹{(p.talentonusShare || 0).toLocaleString("en-IN")}
                     </td>
                     <td className="whitespace-nowrap px-6 py-3.5 text-right text-sm font-bold text-[#D91035]">
-                      ₹{((p.talentonusShare || 0) * 0.25).toLocaleString("en-IN")}
+                      ₹{calculateOperationsShare(p.talentonusShare || 0).toLocaleString("en-IN")}
                     </td>
                     <td className="whitespace-nowrap px-6 py-3.5 text-right">
                       <button
@@ -633,6 +640,11 @@ export default function RecruiterPaymentsClient({
                   }
                   className="w-full rounded-md border border-border bg-primary-lighter px-3 py-2 text-sm text-light focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                 >
+                  {!recruiterModal.selectedRecruiterId && (
+                    <option value="" disabled>
+                      Select new active recruiter...
+                    </option>
+                  )}
                   {eligibleRecruiters.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name ? `${r.name} (${r.email})` : r.email} — {r.commissionPercentage || 0}%
@@ -659,7 +671,7 @@ export default function RecruiterPaymentsClient({
                     <p className="text-[11px] text-[#676767] pt-1">
                       {recruiterModal.placement.operationsPayout.status === "PAID"
                         ? "Operations Share Payout is already Paid and will remain locked and unchanged."
-                        : `Pending Operations Share (25%) will update to ₹${(previewTalentonusShare * 0.25).toLocaleString("en-IN")}.`}
+                        : `Pending Operations Share (25%) will update to ₹${(previewOperationsShare ?? 0).toLocaleString("en-IN")}.`}
                     </p>
                   )}
                 </div>
@@ -679,7 +691,11 @@ export default function RecruiterPaymentsClient({
               <button
                 type="button"
                 onClick={handleRecruiterReassignConfirm}
-                disabled={isProcessing !== null || recruiterModal.selectedRecruiterId === recruiterModal.placement.recruiterId}
+                disabled={
+                  isProcessing !== null ||
+                  !recruiterModal.selectedRecruiterId ||
+                  recruiterModal.selectedRecruiterId === recruiterModal.placement.recruiterId
+                }
                 className="px-4 py-2 bg-[#D91035] text-[#FFFFFF] rounded-md text-sm font-bold hover:brightness-90 transition-all disabled:opacity-50"
               >
                 {isProcessing ? "Saving..." : "Confirm Reassignment"}

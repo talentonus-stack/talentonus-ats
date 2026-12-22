@@ -5,7 +5,8 @@ import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 import {
-  OPERATIONS_SHARE_RATE,
+  calculateOperationsShare,
+  calculateSharesFromPlacementValue,
   canManagePayoutAllocations,
   canReassignOperationsPayout,
   canReassignRecruiterPayout,
@@ -38,6 +39,10 @@ export async function markRecruiterPaid(placementId: string) {
 
   if (placement.recruiterPaymentStatus === "PAID") {
     throw new Error("Recruiter payout is already marked as Paid.")
+  }
+
+  if (placement.application?.status === "SELECTED") {
+    throw new Error("Cannot pay recruiter share while application is still in SELECTED status.")
   }
 
   await prisma.placement.update({
@@ -176,8 +181,11 @@ export async function reassignPlacementRecruiter(placementId: string, newRecruit
     }
 
     const newCommPct = newRecruiter.commissionPercentage || 0
-    const newRecruiterShare = placement.placementValue * (newCommPct / 100)
-    const newTalentonusShare = placement.placementValue - newRecruiterShare
+    const {
+      recruiterShare: newRecruiterShare,
+      talentonusShare: newTalentonusShare,
+      operationsShareAmount: recalculatedOpsShare,
+    } = calculateSharesFromPlacementValue(placement.placementValue, newCommPct)
 
     const updatedPlacement = await tx.placement.updateMany({
       where: {
@@ -201,14 +209,23 @@ export async function reassignPlacementRecruiter(placementId: string, newRecruit
 
     // Sync pending OperationsPayout if present & unpaid; never modify Paid operations payout
     if (placement.operationsPayout && canReassignOperationsPayout(placement.operationsPayout.status)) {
-      newOpsShare = newTalentonusShare * OPERATIONS_SHARE_RATE
-      await tx.operationsPayout.updateMany({
-        where: {
-          id: placement.operationsPayout.id,
-          status: "PENDING",
-        },
-        data: { amount: newOpsShare },
-      })
+      newOpsShare = recalculatedOpsShare
+      if (newOpsShare > 0) {
+        await tx.operationsPayout.updateMany({
+          where: {
+            id: placement.operationsPayout.id,
+            status: "PENDING",
+          },
+          data: { amount: newOpsShare },
+        })
+      } else {
+        await tx.operationsPayout.deleteMany({
+          where: {
+            id: placement.operationsPayout.id,
+            status: "PENDING",
+          },
+        })
+      }
     }
 
     await tx.payoutAllocationAudit.create({
@@ -315,7 +332,10 @@ export async function reassignOperationsPartner(
           )
         }
       } else {
-        newOpsShare = placement.talentonusShare * OPERATIONS_SHARE_RATE
+        newOpsShare = calculateOperationsShare(placement.talentonusShare)
+        if (newOpsShare <= 0) {
+          throw new Error("Cannot allocate Associate Partner because the available Operations Share is ₹0.")
+        }
         await tx.operationsPayout.create({
           data: {
             placementId: placement.id,

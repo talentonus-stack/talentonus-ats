@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { canEditApplicationStatus, isValidApplicationStatus } from "@/lib/applicationStatus"
 import {
+  calculateOperationsShare,
   calculatePlacementShares,
   canManagePayoutAllocations,
   canReassignOperationsPayout,
@@ -153,11 +154,21 @@ export async function PATCH(
       const companyFeePct = application.job.company?.recruitmentFeePercentage || 0
       const recruiterCommPct = application.candidate.recruiter?.commissionPercentage || 0
 
+      let calculatedShares
+      try {
+        calculatedShares = calculatePlacementShares(finalCTC, companyFeePct, recruiterCommPct)
+      } catch (calcError: unknown) {
+        return NextResponse.json(
+          { error: calcError instanceof Error ? calcError.message : "Invalid commercial percentage configuration." },
+          { status: 400 }
+        )
+      }
+
       const {
         placementValue,
         recruiterShare,
         talentonusShare,
-      } = calculatePlacementShares(finalCTC, companyFeePct, recruiterCommPct)
+      } = calculatedShares
 
       const requestedAssociatePartnerId = normalizeOptionalId(associatePartnerId)
       const hasExplicitApSelection = associatePartnerId !== undefined
@@ -275,7 +286,7 @@ export async function PATCH(
 
         const candidateName = `${application.candidate.firstName} ${application.candidate.lastName || ''}`.trim()
         const companyName = application.job.company?.name || 'Unknown Company'
-        const effectiveOpsShareAmount = placement.talentonusShare * 0.25
+        const effectiveOpsShareAmount = calculateOperationsShare(placement.talentonusShare)
 
         if (canManagePayoutAllocations(userRole)) {
           if (existingOpsPayout && !canReassignOperationsPayout(existingOpsPayout.status)) {
@@ -284,6 +295,9 @@ export async function PATCH(
             }
           } else if (hasExplicitApSelection) {
             if (requestedAssociatePartnerId) {
+              if (effectiveOpsShareAmount <= 0) {
+                throw new Error("Cannot allocate Associate Partner because the calculated Operations Share is ₹0.");
+              }
               await tx.operationsPayout.upsert({
                 where: { placementId: placement.id },
                 update: {
@@ -664,6 +678,7 @@ export async function PATCH(
     if (
       message === "Invalid interview outcome provided." ||
       message.startsWith("Cannot revert") ||
+      message.startsWith("Cannot allocate Associate Partner") ||
       message.startsWith("Associate Partner allocation is locked")
     ) {
       return NextResponse.json({ error: message }, { status: 400 })

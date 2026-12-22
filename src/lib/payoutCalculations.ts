@@ -5,6 +5,62 @@ export type PlacementShareCalculation = {
   recruiterShare: number
   talentonusShare: number
   operationsShareAmount: number
+  talentonusRetainedShare: number
+}
+
+export function roundCurrency(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.round((value + Number.EPSILON) * 100) / 100
+}
+
+export function assertValidPercentage(value: number, fieldName: string): number {
+  if (!Number.isFinite(value) || value < 0 || value > 100) {
+    throw new Error(`${fieldName} must be between 0% and 100%.`)
+  }
+  return value
+}
+
+export function calculateOperationsShare(talentonusShare: number): number {
+  if (!Number.isFinite(talentonusShare) || talentonusShare <= 0) return 0
+  return roundCurrency(talentonusShare * OPERATIONS_SHARE_RATE)
+}
+
+export function calculateTalentonusRetainedShare(
+  talentonusShare: number,
+  operationsShareAmount: number
+): number {
+  const safeTalentonus = Number.isFinite(talentonusShare) ? talentonusShare : 0
+  const safeOps = Number.isFinite(operationsShareAmount) ? operationsShareAmount : 0
+  return roundCurrency(safeTalentonus - safeOps)
+}
+
+export function calculateSharesFromPlacementValue(
+  placementValue: number,
+  recruiterCommissionPercentage: number
+): PlacementShareCalculation {
+  const safePlacementValue = Number.isFinite(placementValue) && placementValue >= 0
+    ? roundCurrency(placementValue)
+    : 0
+  const validRecruiterComm = assertValidPercentage(
+    Number.isFinite(recruiterCommissionPercentage) ? recruiterCommissionPercentage : 0,
+    "Recruiter commission percentage"
+  )
+
+  const recruiterShare = roundCurrency(safePlacementValue * (validRecruiterComm / 100))
+  const talentonusShare = roundCurrency(safePlacementValue - recruiterShare)
+  const operationsShareAmount = calculateOperationsShare(talentonusShare)
+  const talentonusRetainedShare = calculateTalentonusRetainedShare(
+    talentonusShare,
+    operationsShareAmount
+  )
+
+  return {
+    placementValue: safePlacementValue,
+    recruiterShare,
+    talentonusShare,
+    operationsShareAmount,
+    talentonusRetainedShare,
+  }
 }
 
 export function calculatePlacementShares(
@@ -12,21 +68,14 @@ export function calculatePlacementShares(
   companyFeePercentage: number,
   recruiterCommissionPercentage: number
 ): PlacementShareCalculation {
-  const safeCTC = Number.isFinite(offeredCTC) ? offeredCTC : 0
-  const safeCompanyFee = Number.isFinite(companyFeePercentage) ? companyFeePercentage : 0
-  const safeRecruiterComm = Number.isFinite(recruiterCommissionPercentage) ? recruiterCommissionPercentage : 0
+  const safeCTC = Number.isFinite(offeredCTC) && offeredCTC >= 0 ? offeredCTC : 0
+  const validCompanyFee = assertValidPercentage(
+    Number.isFinite(companyFeePercentage) ? companyFeePercentage : 0,
+    "Company recruitment fee percentage"
+  )
 
-  const placementValue = safeCTC * (safeCompanyFee / 100)
-  const recruiterShare = placementValue * (safeRecruiterComm / 100)
-  const talentonusShare = placementValue - recruiterShare
-  const operationsShareAmount = talentonusShare * OPERATIONS_SHARE_RATE
-
-  return {
-    placementValue,
-    recruiterShare,
-    talentonusShare,
-    operationsShareAmount,
-  }
+  const placementValue = roundCurrency(safeCTC * (validCompanyFee / 100))
+  return calculateSharesFromPlacementValue(placementValue, recruiterCommissionPercentage)
 }
 
 export function canReassignRecruiterPayout(recruiterPaymentStatus: string | null | undefined): boolean {

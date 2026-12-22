@@ -5,6 +5,7 @@ import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
 import { IndianRupee, FileText } from "lucide-react"
 import PageHeader from "@/components/PageHeader"
+import { calculateTalentonusRetainedShare } from "@/lib/payoutCalculations"
 
 export const dynamic = "force-dynamic"
 
@@ -89,14 +90,38 @@ export default async function PlacementsPage() {
                   </td>
                   <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-accent font-bold">₹{(p.placementValue).toLocaleString('en-IN')}</td>
                   {isAdmin && (
-                    <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-light font-bold">₹{(p.talentonusShare).toLocaleString('en-IN')}</td>
+                    <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-light font-bold">
+                      {(() => {
+                        const opsAmount = (p as any).operationsPayout?.amount ?? 0
+                        const retained = calculateTalentonusRetainedShare(p.talentonusShare, opsAmount)
+                        return (
+                          <div>
+                            <div>₹{retained.toLocaleString('en-IN')}</div>
+                            {opsAmount > 0 && (
+                              <div className="text-[10px] font-medium text-muted">
+                                of ₹{p.talentonusShare.toLocaleString('en-IN')} stack
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })()}
+                    </td>
                   )}
                   {isAdmin && (
                     <td className="whitespace-nowrap px-6 py-4 text-sm text-muted">
-                      {(p as any).operationsPayout?.associatePartner
-                        ? (p as any).operationsPayout.associatePartner.name ||
-                          (p as any).operationsPayout.associatePartner.email
-                        : "None (Talentonus)"}
+                      {(p as any).operationsPayout?.associatePartner ? (
+                        <div>
+                          <div className="font-medium text-light">
+                            {(p as any).operationsPayout.associatePartner.name ||
+                              (p as any).operationsPayout.associatePartner.email}
+                          </div>
+                          <div className="text-[10px] text-muted">
+                            ₹{((p as any).operationsPayout.amount || 0).toLocaleString('en-IN')} &bull; {(p as any).operationsPayout.status}
+                          </div>
+                        </div>
+                      ) : (
+                        "None (Talentonus)"
+                      )}
                     </td>
                   )}
                   <td className="whitespace-nowrap px-6 py-4 text-center">

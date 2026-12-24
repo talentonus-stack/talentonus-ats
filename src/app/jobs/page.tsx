@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic"
+import { Suspense } from "react"
 import { Prisma } from "@prisma/client"
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
@@ -8,22 +9,35 @@ import { authOptions } from "@/lib/auth"
 import JobListingClient from "./JobListingClient"
 import PageHeader from "@/components/PageHeader"
 import { Briefcase } from "lucide-react"
+import { logSectionPerf, measureDb, startPerfTimer } from "@/lib/perf"
 
-export default async function JobsPage({
-  searchParams,
+function JobsTableSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border bg-primary-lighter shadow-lg p-6 space-y-4 animate-pulse" aria-busy="true">
+      <div className="h-5 w-44 rounded bg-[#0D0D0D]/10" />
+      {Array.from({ length: 6 }).map((_, idx) => (
+        <div key={idx} className="h-12 w-full rounded-lg bg-[#F5F5F5]" />
+      ))}
+    </div>
+  )
+}
+
+async function JobsTableSection({
+  q,
+  status,
+  priority,
+  location,
+  isAdmin,
+  useBrandTheme,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; priority?: string; location?: string }>
+  q?: string
+  status?: string
+  priority?: string
+  location?: string
+  isAdmin: boolean
+  useBrandTheme: boolean
 }) {
-  const session = await getServerSession(authOptions)
-  if (!session) {
-    redirect("/login")
-  }
-  if (!["ADMIN", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
-    redirect("/recruiter")
-  }
-
-  const { q, status, priority, location } = await searchParams;
-
+  const startedAt = startPerfTimer()
   let jobs: any[] = []
 
   const titleFilterSql = q ? Prisma.sql`AND j."title" ILIKE ${`%${q}%`}` : Prisma.empty
@@ -32,52 +46,54 @@ export default async function JobsPage({
   const locationFilterSql = location ? Prisma.sql`AND j."location" ILIKE ${`%${location}%`}` : Prisma.empty
 
   try {
-    const rows = await prisma.$queryRaw<
-      {
-        id: string
-        title: string
-        jobReference: string
-        experience: string | null
-        location: string
-        priority: string
-        status: string
-        postedDate: Date
-        companyName: string | null
-        submittedCount: bigint | number
-        screeningCount: bigint | number
-        interviewsCount: bigint | number
-        selectedCount: bigint | number
-        rejectedCount: bigint | number
-        joinedCount: bigint | number
-      }[]
-    >`
-      SELECT
-        j."id",
-        j."title",
-        j."jobReference",
-        j."experience",
-        j."location",
-        j."priority"::text AS "priority",
-        j."status"::text AS "status",
-        j."postedDate",
-        c."name" AS "companyName",
-        COUNT(a."id") FILTER (WHERE a."status" = 'SUBMITTED') AS "submittedCount",
-        COUNT(a."id") FILTER (WHERE a."status" IN ('SCREENING', 'SHORTLISTED', 'SUBMITTED_TO_CLIENT')) AS "screeningCount",
-        COUNT(a."id") FILTER (WHERE a."status" IN ('L1_SCHEDULED', 'L1_CLEARED', 'L2_SCHEDULED', 'L2_CLEARED', 'FINAL_ROUND_SCHEDULED')) AS "interviewsCount",
-        COUNT(a."id") FILTER (WHERE a."status" = 'SELECTED') AS "selectedCount",
-        COUNT(a."id") FILTER (WHERE a."status" = 'REJECTED') AS "rejectedCount",
-        COUNT(a."id") FILTER (WHERE a."status" = 'JOINED') AS "joinedCount"
-      FROM "Job" j
-      LEFT JOIN "Company" c ON c."id" = j."companyId"
-      LEFT JOIN "Application" a ON a."jobId" = j."id"
-      WHERE 1=1
-        ${titleFilterSql}
-        ${statusFilterSql}
-        ${priorityFilterSql}
-        ${locationFilterSql}
-      GROUP BY j."id", c."name"
-      ORDER BY j."postedDate" DESC
-    `
+    const { data: rows, dbMs, coldPool } = await measureDb(() =>
+      prisma.$queryRaw<
+        {
+          id: string
+          title: string
+          jobReference: string
+          experience: string | null
+          location: string
+          priority: string
+          status: string
+          postedDate: Date
+          companyName: string | null
+          submittedCount: bigint | number
+          screeningCount: bigint | number
+          interviewsCount: bigint | number
+          selectedCount: bigint | number
+          rejectedCount: bigint | number
+          joinedCount: bigint | number
+        }[]
+      >`
+        SELECT
+          j."id",
+          j."title",
+          j."jobReference",
+          j."experience",
+          j."location",
+          j."priority"::text AS "priority",
+          j."status"::text AS "status",
+          j."postedDate",
+          c."name" AS "companyName",
+          COUNT(a."id") FILTER (WHERE a."status" = 'SUBMITTED') AS "submittedCount",
+          COUNT(a."id") FILTER (WHERE a."status" IN ('SCREENING', 'SHORTLISTED', 'SUBMITTED_TO_CLIENT')) AS "screeningCount",
+          COUNT(a."id") FILTER (WHERE a."status" IN ('L1_SCHEDULED', 'L1_CLEARED', 'L2_SCHEDULED', 'L2_CLEARED', 'FINAL_ROUND_SCHEDULED')) AS "interviewsCount",
+          COUNT(a."id") FILTER (WHERE a."status" = 'SELECTED') AS "selectedCount",
+          COUNT(a."id") FILTER (WHERE a."status" = 'REJECTED') AS "rejectedCount",
+          COUNT(a."id") FILTER (WHERE a."status" = 'JOINED') AS "joinedCount"
+        FROM "Job" j
+        LEFT JOIN "Company" c ON c."id" = j."companyId"
+        LEFT JOIN "Application" a ON a."jobId" = j."id"
+        WHERE 1=1
+          ${titleFilterSql}
+          ${statusFilterSql}
+          ${priorityFilterSql}
+          ${locationFilterSql}
+        GROUP BY j."id", c."name"
+        ORDER BY j."postedDate" DESC
+      `
+    )
 
     jobs = rows.map((row) => ({
       id: row.id,
@@ -98,12 +114,39 @@ export default async function JobsPage({
         joined: Number(row.joinedCount),
       },
     }))
+
+    logSectionPerf({
+      route: "/jobs",
+      section: "JobsTable",
+      startedAt,
+      coldPool,
+      dbMs,
+      queries: 1,
+    })
   } catch (e) {
     console.error("Failed to load jobs", e)
   }
 
-  const isAdmin = (session.user as any).role === "ADMIN"
-  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
+  return <JobListingClient initialJobs={jobs} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
+}
+
+export default async function JobsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string; priority?: string; location?: string }>
+}) {
+  const session = await getServerSession(authOptions)
+  if (!session) {
+    redirect("/login")
+  }
+  const role = (session.user as { role?: string }).role
+  if (!role || !["ADMIN", "ASSOCIATE_PARTNER"].includes(role)) {
+    redirect("/recruiter")
+  }
+
+  const { q, status, priority, location } = await searchParams
+  const isAdmin = role === "ADMIN"
+  const useBrandTheme = isAdmin || role === "ASSOCIATE_PARTNER"
 
   return (
     <div className="animate-fade-in max-w-7xl mx-auto">
@@ -111,14 +154,16 @@ export default async function JobsPage({
         title="Job Listings"
         description="Manage all recruitment positions and their statuses."
         icon={Briefcase}
-        action={isAdmin ? (
-          <Link
-            href="/jobs/new"
-            className="inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors"
-          >
-            Create New Job
-          </Link>
-        ) : undefined}
+        action={
+          isAdmin ? (
+            <Link
+              href="/jobs/new"
+              className="inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors"
+            >
+              Create New Job
+            </Link>
+          ) : undefined
+        }
       />
 
       <div className="mb-8 rounded-2xl bg-primary-lighter border border-border p-5">
@@ -157,7 +202,16 @@ export default async function JobsPage({
         </form>
       </div>
 
-      <JobListingClient initialJobs={jobs} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
+      <Suspense key={`${q || ""}:${status || ""}:${priority || ""}:${location || ""}`} fallback={<JobsTableSkeleton />}>
+        <JobsTableSection
+          q={q}
+          status={status}
+          priority={priority}
+          location={location}
+          isAdmin={isAdmin}
+          useBrandTheme={useBrandTheme}
+        />
+      </Suspense>
     </div>
   )
 }

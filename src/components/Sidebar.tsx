@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
@@ -45,15 +46,54 @@ const associatePartnerNavigation = [
 import { Headset, MessageCircle, Ticket } from "lucide-react"
 const WHATSAPP_SUPPORT_URL = "https://wa.me/918238042567"
 
+const PREFETCH_HOVER_DELAY_MS = 120
+const PREFETCH_COOLDOWN_MS = 10000
+const getNowMs = () => Date.now()
+
 export default function Sidebar({ onSupportClick }: { onSupportClick?: () => void }) {
   const pathname = usePathname()
   const router = useRouter()
   const { data: session } = useSession()
+  const prefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const prefetchedAtRef = useRef<Map<string, number>>(new Map())
 
-  const handleIntentPrefetch = (href: string) => {
-    if (pathname !== href) {
-      router.prefetch(href)
+  useEffect(() => {
+    return () => {
+      if (prefetchTimerRef.current) {
+        clearTimeout(prefetchTimerRef.current)
+        prefetchTimerRef.current = null
+      }
     }
+  }, [])
+
+  const cancelIntentPrefetch = () => {
+    if (prefetchTimerRef.current) {
+      clearTimeout(prefetchTimerRef.current)
+      prefetchTimerRef.current = null
+    }
+  }
+
+  const scheduleIntentPrefetch = (href: string, immediate = false) => {
+    if (pathname === href) return
+    const now = getNowMs()
+    const lastPrefetched = prefetchedAtRef.current.get(href)
+    if (lastPrefetched && now - lastPrefetched < PREFETCH_COOLDOWN_MS) {
+      return
+    }
+
+    cancelIntentPrefetch()
+
+    if (immediate) {
+      prefetchedAtRef.current.set(href, now)
+      router.prefetch(href)
+      return
+    }
+
+    prefetchTimerRef.current = setTimeout(() => {
+      prefetchTimerRef.current = null
+      prefetchedAtRef.current.set(href, getNowMs())
+      router.prefetch(href)
+    }, PREFETCH_HOVER_DELAY_MS)
   }
   const role = (session?.user as any)?.role
   const isAdmin = role === "ADMIN"
@@ -133,8 +173,10 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
               key={item.name}
               href={item.href}
               prefetch={false}
-              onMouseEnter={() => handleIntentPrefetch(item.href)}
-              onFocus={() => handleIntentPrefetch(item.href)}
+              onMouseEnter={() => scheduleIntentPrefetch(item.href)}
+              onMouseLeave={cancelIntentPrefetch}
+              onFocus={() => scheduleIntentPrefetch(item.href, true)}
+              onBlur={cancelIntentPrefetch}
               className={`group flex items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${linkStateClass}`}
             >
               <item.icon

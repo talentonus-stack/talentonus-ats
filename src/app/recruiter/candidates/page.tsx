@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
@@ -6,89 +7,108 @@ import { authOptions } from "@/lib/auth"
 import CandidateListingClient from "./CandidateListingClient"
 import PageHeader from "@/components/PageHeader"
 import { Users } from "lucide-react"
+import { logSectionPerf, measureDb, startPerfTimer } from "@/lib/perf"
 
-export default async function RecruiterCandidatesPage() {
-  const session = await getServerSession(authOptions)
-  if (!session || !["RECRUITER", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
-    redirect("/recruiter-login")
-  }
+function RecruiterCandidatesSkeleton() {
+  return (
+    <div className="rounded-2xl border border-border bg-primary-lighter shadow-lg p-6 space-y-4 animate-pulse" aria-busy="true">
+      <div className="h-5 w-44 rounded bg-[#0D0D0D]/10" />
+      {Array.from({ length: 6 }).map((_, idx) => (
+        <div key={idx} className="h-12 w-full rounded-lg bg-[#F5F5F5]" />
+      ))}
+    </div>
+  )
+}
 
-  const recruiterId = (session.user as any).id
-
+async function RecruiterCandidatesSection({
+  recruiterId,
+  isRecruiter,
+}: {
+  recruiterId: string
+  isRecruiter: boolean
+}) {
+  const startedAt = startPerfTimer()
   let candidates: any[] = []
+
   try {
-    const [rawCandidates, rawApplications, rawUpdateRequests] = await Promise.all([
-      prisma.candidate.findMany({
-        where: { recruiterId, status: "ACTIVE" },
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          email: true,
-          phone: true,
-          createdAt: true,
-          currentLocation: true,
-          experience: true,
-          currentSalary: true,
-          expectedSalary: true,
-          noticePeriod: true,
-          skills: true,
-          remarks: true,
-          resumeUrl: true,
-          resumeFileName: true,
-          portfolioUrl: true,
-        },
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.$queryRaw<
-        {
-          id: string
-          candidateId: string
-          status: string
-          statusChangeReason: string | null
-          jobTitle: string
-          expectedJoiningDate: Date | null
-        }[]
-      >`
-        SELECT
-          a."id",
-          a."candidateId",
-          a."status"::text AS "status",
-          a."statusChangeReason",
-          j."title" AS "jobTitle",
-          p."expectedJoiningDate"
-        FROM "Application" a
-        INNER JOIN "Candidate" c ON c."id" = a."candidateId"
-        INNER JOIN "Job" j ON j."id" = a."jobId"
-        LEFT JOIN "Placement" p ON p."applicationId" = a."id"
-        WHERE c."recruiterId" = ${recruiterId} AND c."status" = 'ACTIVE'
-      `,
-      prisma.$queryRaw<
-        {
-          id: string
-          candidateId: string
-          requestText: string
-          priority: string
-          createdAt: Date
-          requestedByName: string | null
-        }[]
-      >`
-        SELECT
-          r."id",
-          r."candidateId",
-          r."requestText",
-          r."priority"::text AS "priority",
-          r."createdAt",
-          u."name" AS "requestedByName"
-        FROM "CandidateUpdateRequest" r
-        INNER JOIN "Candidate" c ON c."id" = r."candidateId"
-        LEFT JOIN "User" u ON u."id" = r."requestedById"
-        WHERE c."recruiterId" = ${recruiterId}
-          AND c."status" = 'ACTIVE'
-          AND r."status" = 'OPEN'
-        ORDER BY r."createdAt" DESC
-      `,
-    ])
+    const {
+      data: [rawCandidates, rawApplications, rawUpdateRequests],
+      dbMs,
+      coldPool,
+    } = await measureDb(() =>
+      Promise.all([
+        prisma.candidate.findMany({
+          where: { recruiterId, status: "ACTIVE" },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true,
+            createdAt: true,
+            currentLocation: true,
+            experience: true,
+            currentSalary: true,
+            expectedSalary: true,
+            noticePeriod: true,
+            skills: true,
+            remarks: true,
+            resumeUrl: true,
+            resumeFileName: true,
+            portfolioUrl: true,
+          },
+          orderBy: { createdAt: "desc" },
+        }),
+        prisma.$queryRaw<
+          {
+            id: string
+            candidateId: string
+            status: string
+            statusChangeReason: string | null
+            jobTitle: string
+            expectedJoiningDate: Date | null
+          }[]
+        >`
+          SELECT
+            a."id",
+            a."candidateId",
+            a."status"::text AS "status",
+            a."statusChangeReason",
+            j."title" AS "jobTitle",
+            p."expectedJoiningDate"
+          FROM "Application" a
+          INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+          INNER JOIN "Job" j ON j."id" = a."jobId"
+          LEFT JOIN "Placement" p ON p."applicationId" = a."id"
+          WHERE c."recruiterId" = ${recruiterId} AND c."status" = 'ACTIVE'
+        `,
+        prisma.$queryRaw<
+          {
+            id: string
+            candidateId: string
+            requestText: string
+            priority: string
+            createdAt: Date
+            requestedByName: string | null
+          }[]
+        >`
+          SELECT
+            r."id",
+            r."candidateId",
+            r."requestText",
+            r."priority"::text AS "priority",
+            r."createdAt",
+            u."name" AS "requestedByName"
+          FROM "CandidateUpdateRequest" r
+          INNER JOIN "Candidate" c ON c."id" = r."candidateId"
+          LEFT JOIN "User" u ON u."id" = r."requestedById"
+          WHERE c."recruiterId" = ${recruiterId}
+            AND c."status" = 'ACTIVE'
+            AND r."status" = 'OPEN'
+          ORDER BY r."createdAt" DESC
+        `,
+      ])
+    )
 
     type MappedApplication = {
       id: string
@@ -138,11 +158,31 @@ export default async function RecruiterCandidatesPage() {
       applications: appsByCandidate.get(c.id) ?? [],
       updateRequests: requestsByCandidate.get(c.id) ?? [],
     }))
+
+    logSectionPerf({
+      route: "/recruiter/candidates",
+      section: "CandidatesList",
+      startedAt,
+      coldPool,
+      dbMs,
+      queries: 3,
+    })
   } catch (e) {
     console.error("Failed to load recruiter candidates", e)
   }
 
-  const isRecruiter = (session.user as { role?: string }).role === "RECRUITER"
+  return <CandidateListingClient candidates={candidates} isRecruiter={isRecruiter} />
+}
+
+export default async function RecruiterCandidatesPage() {
+  const session = await getServerSession(authOptions)
+  const sessionUser = session?.user as { id?: string; role?: string } | undefined
+  if (!session || !sessionUser?.role || !["RECRUITER", "ASSOCIATE_PARTNER"].includes(sessionUser.role)) {
+    redirect("/recruiter-login")
+  }
+
+  const recruiterId = sessionUser.id || ""
+  const isRecruiter = sessionUser.role === "RECRUITER"
 
   return (
     <div className="animate-fade-in max-w-7xl mx-auto">
@@ -163,7 +203,9 @@ export default async function RecruiterCandidatesPage() {
           </Link>
         }
       />
-      <CandidateListingClient candidates={candidates} isRecruiter={isRecruiter} />
+      <Suspense fallback={<RecruiterCandidatesSkeleton />}>
+        <RecruiterCandidatesSection recruiterId={recruiterId} isRecruiter={isRecruiter} />
+      </Suspense>
     </div>
   )
 }

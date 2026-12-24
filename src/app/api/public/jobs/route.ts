@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { buildServerTimingHeader, logPerf, measureDb } from "@/lib/perf";
 
 // Allowed origins for CORS (could be restricted in production)
 const corsHeaders = {
@@ -13,6 +14,7 @@ export async function OPTIONS() {
 }
 
 export async function GET(request: Request) {
+  const reqStart = performance.now();
   try {
     const { searchParams } = new URL(request.url);
 
@@ -60,34 +62,53 @@ export async function GET(request: Request) {
       whereClause.industry = { contains: industry, mode: "insensitive" };
     }
 
-    const jobs = await prisma.job.findMany({
-      where: whereClause,
-      select: {
-        id: true,
-        title: true,
-        department: true,
-        location: true,
-        description: true,
-        postedDate: true,
-        experience: true,
-        skills: true,
-        salaryRange: true,
-        industry: true,
-        jobTiming: true,
-        workingDays: true,
-        workingHours: true,
-        vacancies: true,
-        education: true,
-      },
-      orderBy: {
-        postedDate: "desc",
-      },
-      take: limit,
+    const { data: jobs, dbMs, coldPool } = await measureDb(() =>
+      prisma.job.findMany({
+        where: whereClause,
+        select: {
+          id: true,
+          title: true,
+          department: true,
+          location: true,
+          description: true,
+          postedDate: true,
+          experience: true,
+          skills: true,
+          salaryRange: true,
+          industry: true,
+          jobTiming: true,
+          workingDays: true,
+          workingHours: true,
+          vacancies: true,
+          education: true,
+        },
+        orderBy: {
+          postedDate: "desc",
+        },
+        take: limit,
+      })
+    );
+
+    const totalMs = performance.now() - reqStart;
+    logPerf({
+      route: "/api/public/jobs",
+      section: "list",
+      coldPool,
+      dbMs,
+      renderMs: Math.max(0, totalMs - dbMs),
+      totalMs,
+      queries: 1,
     });
 
     return NextResponse.json(
       { success: true, jobs },
-      { status: 200, headers: corsHeaders }
+      {
+        status: 200,
+        headers: {
+          ...corsHeaders,
+          "Server-Timing": buildServerTimingHeader(dbMs, totalMs, coldPool),
+        },
+      }
     );
   } catch (error) {
     console.error("Public Jobs API Error:", error);

@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
@@ -5,45 +6,59 @@ import Link from "next/link"
 import { authOptions } from "@/lib/auth"
 import { Building2 } from "lucide-react"
 import CompanyListClient from "./CompanyListClient"
-import PageHeader from "@/components/PageHeader"
+import { logSectionPerf, measureDb, startPerfTimer } from "@/lib/perf"
 
 export const dynamic = "force-dynamic"
 
-export default async function CompaniesPage() {
-  const session = await getServerSession(authOptions)
-  if (!session || !["ADMIN", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
-    redirect("/login")
-  }
+function CompaniesTableSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border bg-primary-lighter shadow-lg p-6 space-y-4 animate-pulse" aria-busy="true">
+      <div className="h-5 w-44 rounded bg-[#0D0D0D]/10" />
+      {Array.from({ length: 6 }).map((_, idx) => (
+        <div key={idx} className="h-12 w-full rounded-lg bg-[#F5F5F5]" />
+      ))}
+    </div>
+  )
+}
 
-  const companies = await prisma.$queryRaw<
-    {
-      id: string
-      name: string
-      website: string | null
-      status: string
-      industry: string | null
-      jobsCount: bigint | number
-      totalCandidates: bigint | number
-      hiredCandidates: bigint | number
-    }[]
-  >`
-    SELECT
-      c."id",
-      c."name",
-      c."website",
-      c."status"::text AS "status",
-      c."industry",
-      COUNT(DISTINCT j."id") AS "jobsCount",
-      COUNT(a."id") AS "totalCandidates",
-      COUNT(a."id") FILTER (WHERE a."status" = 'JOINED') AS "hiredCandidates"
-    FROM "Company" c
-    LEFT JOIN "Job" j ON j."companyId" = c."id"
-    LEFT JOIN "Application" a ON a."jobId" = j."id"
-    GROUP BY c."id", c."name", c."website", c."status", c."industry", c."createdAt"
-    ORDER BY c."createdAt" DESC
-  `
+async function CompaniesTableSection({
+  isAdmin,
+  useBrandTheme,
+}: {
+  isAdmin: boolean
+  useBrandTheme: boolean
+}) {
+  const startedAt = startPerfTimer()
+  const { data: companies, dbMs, coldPool } = await measureDb(() =>
+    prisma.$queryRaw<
+      {
+        id: string
+        name: string
+        website: string | null
+        status: string
+        industry: string | null
+        jobsCount: bigint | number
+        totalCandidates: bigint | number
+        hiredCandidates: bigint | number
+      }[]
+    >`
+      SELECT
+        c."id",
+        c."name",
+        c."website",
+        c."status"::text AS "status",
+        c."industry",
+        COUNT(DISTINCT j."id") AS "jobsCount",
+        COUNT(a."id") AS "totalCandidates",
+        COUNT(a."id") FILTER (WHERE a."status" = 'JOINED') AS "hiredCandidates"
+      FROM "Company" c
+      LEFT JOIN "Job" j ON j."companyId" = c."id"
+      LEFT JOIN "Application" a ON a."jobId" = j."id"
+      GROUP BY c."id", c."name", c."website", c."status", c."industry", c."createdAt"
+      ORDER BY c."createdAt" DESC
+    `
+  )
 
-  // Calculate stats for each company
   const companyStats = companies.map((company) => ({
     id: company.id,
     name: company.name,
@@ -55,8 +70,27 @@ export default async function CompaniesPage() {
     hiredCandidates: Number(company.hiredCandidates),
   }))
 
-  const isAdmin = (session.user as any).role === "ADMIN"
-  const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
+  logSectionPerf({
+    route: "/companies",
+    section: "CompaniesTable",
+    startedAt,
+    coldPool,
+    dbMs,
+    queries: 1,
+  })
+
+  return <CompanyListClient companies={companyStats} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
+}
+
+export default async function CompaniesPage() {
+  const session = await getServerSession(authOptions)
+  const role = (session?.user as { role?: string } | undefined)?.role
+  if (!session || !role || !["ADMIN", "ASSOCIATE_PARTNER"].includes(role)) {
+    redirect("/login")
+  }
+
+  const isAdmin = role === "ADMIN"
+  const useBrandTheme = isAdmin || role === "ASSOCIATE_PARTNER"
 
   return (
     <div className="animate-fade-in max-w-7xl mx-auto">
@@ -80,7 +114,9 @@ export default async function CompaniesPage() {
         )}
       </div>
 
-      <CompanyListClient companies={companyStats} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
+      <Suspense fallback={<CompaniesTableSkeleton />}>
+        <CompaniesTableSection isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
+      </Suspense>
     </div>
   )
 }

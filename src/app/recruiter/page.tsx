@@ -17,23 +17,40 @@ import {
   LayoutDashboard,
 } from "lucide-react"
 import PageHeader from "@/components/PageHeader"
+import { logSectionPerf, measureDb, startPerfTimer } from "@/lib/perf"
 
 async function RecruiterMetricsAndActionSection({ recruiterId }: { recruiterId: string }) {
-  const [applicationStatusGroups, totalOpenJobs, updateRequestsPending] = await Promise.all([
-    prisma.$queryRaw<{ status: string; count: bigint | number }[]>`
-      SELECT a."status"::text AS "status", COUNT(*) AS "count"
-      FROM "Application" a
-      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
-      WHERE c."recruiterId" = ${recruiterId}
-      GROUP BY a."status"
-    `,
-    prisma.job.count({
-      where: { status: "OPEN" },
-    }),
-    prisma.candidateUpdateRequest.count({
-      where: { recruiterId, status: "OPEN" },
-    }),
-  ])
+  const startedAt = startPerfTimer()
+  const {
+    data: [applicationStatusGroups, totalOpenJobs, updateRequestsPending],
+    dbMs,
+    coldPool,
+  } = await measureDb(() =>
+    Promise.all([
+      prisma.$queryRaw<{ status: string; count: bigint | number }[]>`
+        SELECT a."status"::text AS "status", COUNT(*) AS "count"
+        FROM "Application" a
+        INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+        WHERE c."recruiterId" = ${recruiterId}
+        GROUP BY a."status"
+      `,
+      prisma.job.count({
+        where: { status: "OPEN" },
+      }),
+      prisma.candidateUpdateRequest.count({
+        where: { recruiterId, status: "OPEN" },
+      }),
+    ])
+  )
+
+  logSectionPerf({
+    route: "/recruiter",
+    section: "MetricsAndAction",
+    startedAt,
+    coldPool,
+    dbMs,
+    queries: 3,
+  })
 
   const counts: Record<string, number> = {}
   let totalSubmitted = 0
@@ -196,66 +213,82 @@ async function RecruiterMetricsAndActionSection({ recruiterId }: { recruiterId: 
 }
 
 async function RecruiterTasksAndJobsSection({ recruiterId }: { recruiterId: string }) {
-  const [priorityTaskRows, assignedJobRows] = await Promise.all([
-    prisma.$queryRaw<
-      {
-        id: string
-        status: string
-        candidateFirstName: string
-        candidateLastName: string | null
-        jobTitle: string
-      }[]
-    >`
-      SELECT
-        a."id",
-        a."status"::text AS "status",
-        c."firstName" AS "candidateFirstName",
-        c."lastName" AS "candidateLastName",
-        j."title" AS "jobTitle"
-      FROM "Application" a
-      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
-      INNER JOIN "Job" j ON j."id" = a."jobId"
-      WHERE c."recruiterId" = ${recruiterId}
-        AND a."status" IN (
-          'SCREENING',
-          'SHORTLISTED',
-          'SUBMITTED_TO_CLIENT',
-          'L1_SCHEDULED',
-          'L2_SCHEDULED',
-          'FINAL_ROUND_SCHEDULED',
-          'SELECTED'
-        )
-      ORDER BY a."updatedAt" DESC
-      LIMIT 6
-    `,
-    prisma.$queryRaw<
-      {
-        id: string
-        title: string
-        vacancies: number
-        companyName: string | null
-        companyIsConfidential: boolean | null
-        submitted: bigint | number
-        latestUpdatedAt: Date
-      }[]
-    >`
-      SELECT
-        j."id",
-        j."title",
-        j."vacancies",
-        comp."name" AS "companyName",
-        comp."isConfidential" AS "companyIsConfidential",
-        COUNT(a."id") AS "submitted",
-        MAX(a."updatedAt") AS "latestUpdatedAt"
-      FROM "Application" a
-      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
-      INNER JOIN "Job" j ON j."id" = a."jobId"
-      LEFT JOIN "Company" comp ON comp."id" = j."companyId"
-      WHERE c."recruiterId" = ${recruiterId}
-      GROUP BY j."id", j."title", j."vacancies", comp."name", comp."isConfidential"
-      ORDER BY "latestUpdatedAt" DESC
-    `,
-  ])
+  const startedAt = startPerfTimer()
+  const {
+    data: [priorityTaskRows, assignedJobRows],
+    dbMs,
+    coldPool,
+  } = await measureDb(() =>
+    Promise.all([
+      prisma.$queryRaw<
+        {
+          id: string
+          status: string
+          candidateFirstName: string
+          candidateLastName: string | null
+          jobTitle: string
+        }[]
+      >`
+        SELECT
+          a."id",
+          a."status"::text AS "status",
+          c."firstName" AS "candidateFirstName",
+          c."lastName" AS "candidateLastName",
+          j."title" AS "jobTitle"
+        FROM "Application" a
+        INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+        INNER JOIN "Job" j ON j."id" = a."jobId"
+        WHERE c."recruiterId" = ${recruiterId}
+          AND a."status" IN (
+            'SCREENING',
+            'SHORTLISTED',
+            'SUBMITTED_TO_CLIENT',
+            'L1_SCHEDULED',
+            'L2_SCHEDULED',
+            'FINAL_ROUND_SCHEDULED',
+            'SELECTED'
+          )
+        ORDER BY a."updatedAt" DESC
+        LIMIT 6
+      `,
+      prisma.$queryRaw<
+        {
+          id: string
+          title: string
+          vacancies: number
+          companyName: string | null
+          companyIsConfidential: boolean | null
+          submitted: bigint | number
+          latestUpdatedAt: Date
+        }[]
+      >`
+        SELECT
+          j."id",
+          j."title",
+          j."vacancies",
+          comp."name" AS "companyName",
+          comp."isConfidential" AS "companyIsConfidential",
+          COUNT(a."id") AS "submitted",
+          MAX(a."updatedAt") AS "latestUpdatedAt"
+        FROM "Application" a
+        INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+        INNER JOIN "Job" j ON j."id" = a."jobId"
+        LEFT JOIN "Company" comp ON comp."id" = j."companyId"
+        WHERE c."recruiterId" = ${recruiterId}
+        GROUP BY j."id", j."title", j."vacancies", comp."name", comp."isConfidential"
+        ORDER BY "latestUpdatedAt" DESC
+      `,
+    ])
+  )
+
+  logSectionPerf({
+    route: "/recruiter",
+    section: "TasksAndJobs",
+    startedAt,
+    coldPool,
+    dbMs,
+    queries: 2,
+  })
 
   const priorityTasks = priorityTaskRows.map((app) => {
     let action = "Check screening status"

@@ -11,6 +11,7 @@ import CandidateFilters from "@/components/CandidateFilters"
 import { Prisma } from "@prisma/client"
 import EditableApplicationStatusBadge from "@/components/EditableApplicationStatusBadge"
 import { canEditApplicationStatus } from "@/lib/applicationStatus"
+import { logSectionPerf, measureDb, startPerfTimer } from "@/lib/perf"
 
 export const dynamic = "force-dynamic"
 
@@ -38,14 +39,30 @@ const getActiveCandidateUsers = cache(async () => {
 })
 
 async function CandidateFiltersSection() {
-  const [activeJobs, activeUsers] = await Promise.all([
-    prisma.job.findMany({
-      where: { status: "OPEN" },
-      select: { id: true, title: true },
-      orderBy: { postedDate: "desc" },
-    }),
-    getActiveCandidateUsers(),
-  ])
+  const startedAt = startPerfTimer()
+  const {
+    data: [activeJobs, activeUsers],
+    dbMs,
+    coldPool,
+  } = await measureDb(() =>
+    Promise.all([
+      prisma.job.findMany({
+        where: { status: "OPEN" },
+        select: { id: true, title: true },
+        orderBy: { postedDate: "desc" },
+      }),
+      getActiveCandidateUsers(),
+    ])
+  )
+
+  logSectionPerf({
+    route: "/candidates",
+    section: "CandidateFilters",
+    startedAt,
+    coldPool,
+    dbMs,
+    queries: 2,
+  })
 
   const activeRecruiters = activeUsers.map((u) => ({ id: u.id, name: u.name }))
   return <CandidateFilters jobs={activeJobs} recruiters={activeRecruiters} />
@@ -100,6 +117,7 @@ async function CandidatesTableSection({
   requestedPage: number
   userRole?: string
 }) {
+  const startedAt = startPerfTimer()
   const isAdmin = userRole === "ADMIN"
   const useBrandTheme = isAdmin || userRole === "ASSOCIATE_PARTNER"
   const canEditStatus = canEditApplicationStatus(userRole)
@@ -129,51 +147,130 @@ async function CandidatesTableSection({
     ? Prisma.sql`AND latest_app."status" = ${stageFilter}::"ApplicationStatus"`
     : Prisma.empty
 
+  const hasAppFilter = Boolean(jobFilter || stageFilter)
   const take = 25
   const skipAttempt = (requestedPage - 1) * take
 
-  const fetchCandidatesPage = (limit: number, offset: number) =>
-    prisma.$queryRaw<CandidateQueryRow[]>`
+  const fetchUnfilteredCandidatesPage = (limit: number, offset: number) =>
+    prisma.$queryRaw<Omit<CandidateQueryRow, "totalCount">[]>`
+      WITH page_candidates AS (
+        SELECT
+          c."id",
+          c."firstName",
+          c."lastName",
+          c."email",
+          c."phone",
+          c."experience",
+          c."currentSalary",
+          c."expectedSalary",
+          c."noticePeriod",
+          c."recruiterId",
+          c."createdAt"
+        FROM "Candidate" c
+        WHERE c."status" = 'ACTIVE'
+          ${nameSql}
+          ${recruiterSql}
+        ORDER BY c."createdAt" DESC
+        LIMIT ${limit}
+        OFFSET ${offset}
+      )
       SELECT
-        c."id",
-        c."firstName",
-        c."lastName",
-        c."email",
-        c."phone",
-        c."experience",
-        c."currentSalary",
-        c."expectedSalary",
-        c."noticePeriod",
+        pc."id",
+        pc."firstName",
+        pc."lastName",
+        pc."email",
+        pc."phone",
+        pc."experience",
+        pc."currentSalary",
+        pc."expectedSalary",
+        pc."noticePeriod",
         u."name" AS "recruiterName",
         latest_app."id" AS "latestAppId",
         latest_app."status"::text AS "latestAppStatus",
-        latest_app."jobTitle" AS "latestAppJobTitle",
-        COUNT(*) OVER() AS "totalCount"
-      FROM "Candidate" c
-      LEFT JOIN "User" u ON u."id" = c."recruiterId"
+        latest_app."jobTitle" AS "latestAppJobTitle"
+      FROM page_candidates pc
+      LEFT JOIN "User" u ON u."id" = pc."recruiterId"
       LEFT JOIN LATERAL (
         SELECT
           a."id",
-          a."jobId",
           a."status",
           j."title" AS "jobTitle"
         FROM "Application" a
         INNER JOIN "Job" j ON j."id" = a."jobId"
-        WHERE a."candidateId" = c."id"
+        WHERE a."candidateId" = pc."id"
         ORDER BY a."createdAt" DESC, a."id" DESC
         LIMIT 1
       ) latest_app ON TRUE
-      WHERE c."status" = 'ACTIVE'
-        ${nameSql}
-        ${recruiterSql}
-        ${jobSql}
-        ${stageSql}
-      ORDER BY c."createdAt" DESC
-      LIMIT ${limit}
-      OFFSET ${offset}
+      ORDER BY pc."createdAt" DESC
     `
 
-  const mapRowsToCandidates = (rows: CandidateQueryRow[]) =>
+  const fetchFilteredCandidatesPage = (limit: number, offset: number) =>
+    prisma.$queryRaw<CandidateQueryRow[]>`
+      WITH filtered_candidates AS (
+        SELECT
+          c."id",
+          c."firstName",
+          c."lastName",
+          c."email",
+          c."phone",
+          c."experience",
+          c."currentSalary",
+          c."expectedSalary",
+          c."noticePeriod",
+          c."recruiterId",
+          c."createdAt",
+          latest_app."id" AS "latestAppId",
+          latest_app."status"::text AS "latestAppStatus",
+          latest_app."jobId" AS "latestAppJobId"
+        FROM "Candidate" c
+        INNER JOIN LATERAL (
+          SELECT
+            a."id",
+            a."jobId",
+            a."status"
+          FROM "Application" a
+          WHERE a."candidateId" = c."id"
+          ORDER BY a."createdAt" DESC, a."id" DESC
+          LIMIT 1
+        ) latest_app ON TRUE
+        WHERE c."status" = 'ACTIVE'
+          ${nameSql}
+          ${recruiterSql}
+          ${jobSql}
+          ${stageSql}
+      ),
+      total AS (
+        SELECT COUNT(*) AS "totalCount" FROM filtered_candidates
+      ),
+      paged AS (
+        SELECT * FROM filtered_candidates
+        ORDER BY "createdAt" DESC
+        LIMIT ${limit}
+        OFFSET ${offset}
+      )
+      SELECT
+        p."id",
+        p."firstName",
+        p."lastName",
+        p."email",
+        p."phone",
+        p."experience",
+        p."currentSalary",
+        p."expectedSalary",
+        p."noticePeriod",
+        u."name" AS "recruiterName",
+        p."latestAppId",
+        p."latestAppStatus",
+        j."title" AS "latestAppJobTitle",
+        t."totalCount"
+      FROM paged p
+      CROSS JOIN total t
+      LEFT JOIN "User" u ON u."id" = p."recruiterId"
+      INNER JOIN "Job" j ON j."id" = p."latestAppJobId"
+      ORDER BY p."createdAt" DESC
+    `
+
+  const mapRowsToCandidates = (rows: Omit<CandidateQueryRow, "totalCount">[]) =>
     rows.map((row) => ({
       id: row.id,
       firstName: row.firstName,
@@ -197,13 +294,49 @@ async function CandidatesTableSection({
           : [],
     }))
 
-  const [activeUsers, initialRows] = await Promise.all([
-    isAdmin ? getActiveCandidateUsers() : Promise.resolve([]),
-    fetchCandidatesPage(take, skipAttempt).catch((e) => {
-      console.error("Failed to load candidates", e)
-      return [] as CandidateQueryRow[]
-    }),
-  ])
+  const {
+    data: { activeUsers, initialRows, directTotalCount },
+    dbMs,
+    coldPool,
+  } = await measureDb(async () => {
+    if (!hasAppFilter) {
+      const [users, countRows, pageRows] = await Promise.all([
+        isAdmin ? getActiveCandidateUsers() : Promise.resolve([]),
+        prisma.$queryRaw<{ totalCount: bigint | number }[]>`
+          SELECT COUNT(*) AS "totalCount"
+          FROM "Candidate" c
+          WHERE c."status" = 'ACTIVE'
+            ${nameSql}
+            ${recruiterSql}
+        `.catch((e) => {
+          console.error("Failed to count candidates", e)
+          return [{ totalCount: 0 }]
+        }),
+        fetchUnfilteredCandidatesPage(take, skipAttempt).catch((e) => {
+          console.error("Failed to load candidates", e)
+          return [] as Omit<CandidateQueryRow, "totalCount">[]
+        }),
+      ])
+      return {
+        activeUsers: users,
+        initialRows: pageRows,
+        directTotalCount: Number(countRows[0]?.totalCount ?? 0),
+      }
+    }
+
+    const [users, filteredRows] = await Promise.all([
+      isAdmin ? getActiveCandidateUsers() : Promise.resolve([]),
+      fetchFilteredCandidatesPage(take, skipAttempt).catch((e) => {
+        console.error("Failed to load candidates", e)
+        return [] as CandidateQueryRow[]
+      }),
+    ])
+    return {
+      activeUsers: users,
+      initialRows: filteredRows as Omit<CandidateQueryRow, "totalCount">[],
+      directTotalCount: filteredRows.length > 0 ? Number(filteredRows[0].totalCount) : null,
+    }
+  })
 
   const associatePartners = isAdmin
     ? activeUsers
@@ -212,16 +345,16 @@ async function CandidatesTableSection({
     : []
 
   let candidates = mapRowsToCandidates(initialRows)
-  let totalCount = initialRows.length > 0 ? Number(initialRows[0].totalCount) : 0
+  let totalCount = directTotalCount ?? 0
   let totalPages = 1
   let currentPage = requestedPage
 
-  if (initialRows.length === 0 && requestedPage > 1) {
+  if (hasAppFilter && initialRows.length === 0 && requestedPage > 1) {
     try {
       const countRows = await prisma.$queryRaw<{ totalCount: bigint | number }[]>`
         SELECT COUNT(*) AS "totalCount"
         FROM "Candidate" c
-        LEFT JOIN LATERAL (
+        INNER JOIN LATERAL (
           SELECT
             a."jobId",
             a."status"
@@ -241,15 +374,34 @@ async function CandidatesTableSection({
         totalPages = Math.ceil(totalCount / take)
         currentPage = totalPages
         const actualSkip = (currentPage - 1) * take
-        const fallbackRows = await fetchCandidatesPage(take, actualSkip)
+        const fallbackRows = await fetchFilteredCandidatesPage(take, actualSkip)
         candidates = mapRowsToCandidates(fallbackRows)
       }
+    } catch (e) {
+      console.error("Failed to load fallback candidates page", e)
+    }
+  } else if (!hasAppFilter && initialRows.length === 0 && totalCount > 0 && requestedPage > 1) {
+    try {
+      totalPages = Math.ceil(totalCount / take)
+      currentPage = totalPages
+      const actualSkip = (currentPage - 1) * take
+      const fallbackRows = await fetchUnfilteredCandidatesPage(take, actualSkip)
+      candidates = mapRowsToCandidates(fallbackRows)
     } catch (e) {
       console.error("Failed to load fallback candidates page", e)
     }
   } else if (totalCount > 0) {
     totalPages = Math.ceil(totalCount / take)
   }
+
+  logSectionPerf({
+    route: "/candidates",
+    section: "CandidatesTable",
+    startedAt,
+    coldPool,
+    dbMs,
+    queries: !hasAppFilter ? (isAdmin ? 3 : 2) : isAdmin ? 2 : 1,
+  })
 
   const buildPageUrl = (page: number) => {
     const params = new URLSearchParams()

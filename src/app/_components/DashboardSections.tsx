@@ -2,6 +2,7 @@ import Link from "next/link"
 import prisma from "@/lib/prisma"
 import { timeAgo } from "@/lib/dateUtils"
 import { getApplicationStatusColorClass } from "@/components/ApplicationStatusBadge"
+import { logSectionPerf, measureDb, startPerfTimer } from "@/lib/perf"
 import {
   Activity,
   Briefcase,
@@ -19,48 +20,64 @@ import {
 const MILESTONE_FUNNEL_STAGES = new Set(["Selected", "Joined"])
 
 export async function DashboardStatsAndFunnelSection({ isAdmin }: { isAdmin: boolean }) {
+  const startedAt = startPerfTimer()
   const thirtyDaysAgo = new Date()
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
 
-  const [summaryRows, applicationStatusGroups] = await Promise.all([
-    prisma.$queryRaw<
-      {
-        totalJobs: bigint | number
-        openPositions: bigint | number
-        totalCompanies: bigint | number
-        activeCompanies: bigint | number
-        totalCandidates: bigint | number
-        totalRecruiters: bigint | number
-        activeRecruitersCount: bigint | number
-      }[]
-    >`
-      SELECT
-        (SELECT COUNT(*) FROM "Job") AS "totalJobs",
-        (SELECT COUNT(*) FROM "Job" WHERE "status" = 'OPEN') AS "openPositions",
-        (SELECT COUNT(*) FROM "Company") AS "totalCompanies",
-        (SELECT COUNT(*) FROM "Company" WHERE "status" = 'ACTIVE') AS "activeCompanies",
-        (SELECT COUNT(*) FROM "Candidate" WHERE "status" = 'ACTIVE') AS "totalCandidates",
-        (SELECT COUNT(*) FROM "User" WHERE "role" = 'RECRUITER') AS "totalRecruiters",
-        (
-          SELECT COUNT(*)
-          FROM "User" u
-          WHERE u."role" = 'RECRUITER'
-            AND EXISTS (
-              SELECT 1
-              FROM "Candidate" c
-              WHERE c."recruiterId" = u."id"
-                AND c."createdAt" >= ${thirtyDaysAgo}
-            )
-        ) AS "activeRecruitersCount"
-    `,
-    prisma.$queryRaw<{ status: string; count: bigint | number }[]>`
-      SELECT a."status"::text AS "status", COUNT(*) AS "count"
-      FROM "Application" a
-      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
-      WHERE c."status" = 'ACTIVE'
-      GROUP BY a."status"
-    `,
-  ])
+  const {
+    data: [summaryRows, applicationStatusGroups],
+    dbMs,
+    coldPool,
+  } = await measureDb(() =>
+    Promise.all([
+      prisma.$queryRaw<
+        {
+          totalJobs: bigint | number
+          openPositions: bigint | number
+          totalCompanies: bigint | number
+          activeCompanies: bigint | number
+          totalCandidates: bigint | number
+          totalRecruiters: bigint | number
+          activeRecruitersCount: bigint | number
+        }[]
+      >`
+        SELECT
+          (SELECT COUNT(*) FROM "Job") AS "totalJobs",
+          (SELECT COUNT(*) FROM "Job" WHERE "status" = 'OPEN') AS "openPositions",
+          (SELECT COUNT(*) FROM "Company") AS "totalCompanies",
+          (SELECT COUNT(*) FROM "Company" WHERE "status" = 'ACTIVE') AS "activeCompanies",
+          (SELECT COUNT(*) FROM "Candidate" WHERE "status" = 'ACTIVE') AS "totalCandidates",
+          (SELECT COUNT(*) FROM "User" WHERE "role" = 'RECRUITER') AS "totalRecruiters",
+          (
+            SELECT COUNT(*)
+            FROM "User" u
+            WHERE u."role" = 'RECRUITER'
+              AND EXISTS (
+                SELECT 1
+                FROM "Candidate" c
+                WHERE c."recruiterId" = u."id"
+                  AND c."createdAt" >= ${thirtyDaysAgo}
+              )
+          ) AS "activeRecruitersCount"
+      `,
+      prisma.$queryRaw<{ status: string; count: bigint | number }[]>`
+        SELECT a."status"::text AS "status", COUNT(*) AS "count"
+        FROM "Application" a
+        INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+        WHERE c."status" = 'ACTIVE'
+        GROUP BY a."status"
+      `,
+    ])
+  )
+
+  logSectionPerf({
+    route: "/",
+    section: "StatsAndFunnel",
+    startedAt,
+    coldPool,
+    dbMs,
+    queries: 2,
+  })
 
   const summary = summaryRows[0] ?? {
     totalJobs: 0,
@@ -197,67 +214,83 @@ export async function DashboardStatsAndFunnelSection({ isAdmin }: { isAdmin: boo
 }
 
 export async function DashboardPerformanceAndActivitySection({ isAdmin }: { isAdmin: boolean }) {
-  const [recruiterRows, recentApplicationRows] = await Promise.all([
-    prisma.$queryRaw<
-      {
-        id: string
-        name: string | null
-        email: string
-        role: string
-        submitted: bigint | number
-        selected: bigint | number
-      }[]
-    >`
-      SELECT
-        u."id",
-        u."name",
-        u."email",
-        u."role"::text AS "role",
-        COALESCE(c_counts."submitted", 0) AS "submitted",
-        COALESCE(a_counts."selected", 0) AS "selected"
-      FROM "User" u
-      LEFT JOIN (
-        SELECT "recruiterId", COUNT(*) AS "submitted"
-        FROM "Candidate"
-        WHERE "status" = 'ACTIVE' AND "recruiterId" IS NOT NULL
-        GROUP BY "recruiterId"
-      ) c_counts ON c_counts."recruiterId" = u."id"
-      LEFT JOIN (
-        SELECT c."recruiterId", COUNT(*) AS "selected"
+  const startedAt = startPerfTimer()
+  const {
+    data: [recruiterRows, recentApplicationRows],
+    dbMs,
+    coldPool,
+  } = await measureDb(() =>
+    Promise.all([
+      prisma.$queryRaw<
+        {
+          id: string
+          name: string | null
+          email: string
+          role: string
+          submitted: bigint | number
+          selected: bigint | number
+        }[]
+      >`
+        SELECT
+          u."id",
+          u."name",
+          u."email",
+          u."role"::text AS "role",
+          COALESCE(c_counts."submitted", 0) AS "submitted",
+          COALESCE(a_counts."selected", 0) AS "selected"
+        FROM "User" u
+        LEFT JOIN (
+          SELECT "recruiterId", COUNT(*) AS "submitted"
+          FROM "Candidate"
+          WHERE "status" = 'ACTIVE' AND "recruiterId" IS NOT NULL
+          GROUP BY "recruiterId"
+        ) c_counts ON c_counts."recruiterId" = u."id"
+        LEFT JOIN (
+          SELECT c."recruiterId", COUNT(*) AS "selected"
+          FROM "Application" a
+          INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+          WHERE c."status" = 'ACTIVE'
+            AND c."recruiterId" IS NOT NULL
+            AND a."status" IN ('SELECTED', 'JOINED')
+          GROUP BY c."recruiterId"
+        ) a_counts ON a_counts."recruiterId" = u."id"
+        WHERE u."role" IN ('RECRUITER', 'ASSOCIATE_PARTNER')
+      `,
+      prisma.$queryRaw<
+        {
+          id: string
+          status: string
+          updatedAt: Date
+          candidateFirstName: string
+          candidateLastName: string | null
+          jobTitle: string
+        }[]
+      >`
+        SELECT
+          a."id",
+          a."status"::text AS "status",
+          a."updatedAt",
+          c."firstName" AS "candidateFirstName",
+          c."lastName" AS "candidateLastName",
+          j."title" AS "jobTitle"
         FROM "Application" a
         INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+        INNER JOIN "Job" j ON j."id" = a."jobId"
         WHERE c."status" = 'ACTIVE'
-          AND c."recruiterId" IS NOT NULL
-          AND a."status" IN ('SELECTED', 'JOINED')
-        GROUP BY c."recruiterId"
-      ) a_counts ON a_counts."recruiterId" = u."id"
-      WHERE u."role" IN ('RECRUITER', 'ASSOCIATE_PARTNER')
-    `,
-    prisma.$queryRaw<
-      {
-        id: string
-        status: string
-        updatedAt: Date
-        candidateFirstName: string
-        candidateLastName: string | null
-        jobTitle: string
-      }[]
-    >`
-      SELECT
-        a."id",
-        a."status"::text AS "status",
-        a."updatedAt",
-        c."firstName" AS "candidateFirstName",
-        c."lastName" AS "candidateLastName",
-        j."title" AS "jobTitle"
-      FROM "Application" a
-      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
-      INNER JOIN "Job" j ON j."id" = a."jobId"
-      WHERE c."status" = 'ACTIVE'
-      ORDER BY a."updatedAt" DESC
-      LIMIT 5
-    `,
-  ])
+        ORDER BY a."updatedAt" DESC
+        LIMIT 5
+      `,
+    ])
+  )
+
+  logSectionPerf({
+    route: "/",
+    section: "PerformanceAndActivity",
+    startedAt,
+    coldPool,
+    dbMs,
+    queries: 2,
+  })
 
   const recruiterStats = recruiterRows.map((recruiter) => ({
     id: recruiter.id,
@@ -413,43 +446,70 @@ export async function DashboardPerformanceAndActivitySection({ isAdmin }: { isAd
 }
 
 export async function DashboardRecentCandidatesSection() {
-  const recentCandidateRows = await prisma.$queryRaw<
-    {
-      id: string
-      firstName: string
-      lastName: string | null
-      experience: string | null
-      createdAt: Date
-      recruiterName: string | null
-      jobTitle: string | null
-      companyName: string | null
-    }[]
-  >`
-    SELECT
-      c."id",
-      c."firstName",
-      c."lastName",
-      c."experience",
-      c."createdAt",
-      u."name" AS "recruiterName",
-      first_app."jobTitle" AS "jobTitle",
-      first_app."companyName" AS "companyName"
-    FROM "Candidate" c
-    LEFT JOIN "User" u ON u."id" = c."recruiterId"
-    LEFT JOIN LATERAL (
+  const startedAt = startPerfTimer()
+  const {
+    data: recentCandidateRows,
+    dbMs,
+    coldPool,
+  } = await measureDb(() =>
+    prisma.$queryRaw<
+      {
+        id: string
+        firstName: string
+        lastName: string | null
+        experience: string | null
+        createdAt: Date
+        recruiterName: string | null
+        jobTitle: string | null
+        companyName: string | null
+      }[]
+    >`
+      WITH recent_candidates AS (
+        SELECT
+          c."id",
+          c."firstName",
+          c."lastName",
+          c."experience",
+          c."createdAt",
+          c."recruiterId"
+        FROM "Candidate" c
+        WHERE c."status" = 'ACTIVE'
+        ORDER BY c."createdAt" DESC
+        LIMIT 5
+      )
       SELECT
-        j."title" AS "jobTitle",
-        comp."name" AS "companyName"
-      FROM "Application" a
-      INNER JOIN "Job" j ON j."id" = a."jobId"
-      LEFT JOIN "Company" comp ON comp."id" = j."companyId"
-      WHERE a."candidateId" = c."id"
-      LIMIT 1
-    ) first_app ON TRUE
-    WHERE c."status" = 'ACTIVE'
-    ORDER BY c."createdAt" DESC
-    LIMIT 5
-  `
+        rc."id",
+        rc."firstName",
+        rc."lastName",
+        rc."experience",
+        rc."createdAt",
+        u."name" AS "recruiterName",
+        first_app."jobTitle" AS "jobTitle",
+        first_app."companyName" AS "companyName"
+      FROM recent_candidates rc
+      LEFT JOIN "User" u ON u."id" = rc."recruiterId"
+      LEFT JOIN LATERAL (
+        SELECT
+          j."title" AS "jobTitle",
+          comp."name" AS "companyName"
+        FROM "Application" a
+        INNER JOIN "Job" j ON j."id" = a."jobId"
+        LEFT JOIN "Company" comp ON comp."id" = j."companyId"
+        WHERE a."candidateId" = rc."id"
+        LIMIT 1
+      ) first_app ON TRUE
+      ORDER BY rc."createdAt" DESC
+    `
+  )
+
+  logSectionPerf({
+    route: "/",
+    section: "RecentCandidates",
+    startedAt,
+    coldPool,
+    dbMs,
+    queries: 1,
+  })
 
   const recentCandidates = recentCandidateRows.map((row) => ({
     id: row.id,

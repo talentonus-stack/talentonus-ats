@@ -170,12 +170,12 @@ export default function JobListingClient({ initialJobs, isAdmin, useBrandTheme =
                       </td>
                       <td className="relative whitespace-nowrap px-4 py-4 text-right text-sm font-medium pr-6">
                         <div className="flex items-center justify-end gap-3" onClick={(e) => e.stopPropagation()}>
-                          <Link href={`/jobs/${job.id}`} className="text-muted hover:text-accent transition-colors" title="View Job">
+                          <Link href={`/jobs/${job.id}`} prefetch={false} className="text-muted hover:text-accent transition-colors" title="View Job">
                             <Eye className="w-4 h-4" />
                           </Link>
                           {isAdmin && (
                             <>
-                              <Link href={`/jobs/${job.id}/edit`} className="text-muted hover:text-accent transition-colors" title="Edit Job">
+                              <Link href={`/jobs/${job.id}/edit`} prefetch={false} className="text-muted hover:text-accent transition-colors" title="Edit Job">
                                 <Edit2 className="w-4 h-4" />
                               </Link>
                               <button onClick={() => setDeleteModal(job)} className="text-muted hover:text-[#D91035] transition-colors focus:outline-none" title="Delete Job">

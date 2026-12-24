@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
+import Link from "next/link"
 import prisma from "@/lib/prisma"
 import { SAFE_USER_PROFILE_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
@@ -18,30 +19,31 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
 
   const { id } = await params;
 
-  const recruiter = await prisma.user.findUnique({
-    where: { id },
-    select: {
-      ...SAFE_USER_PROFILE_SELECT,
-      candidates: {
-        include: {
-          applications: true
-        }
+  const [recruiter, totalCandidates, totalApplications, selectedCandidates, joinedCandidates] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id },
+      select: {
+        ...SAFE_USER_PROFILE_SELECT,
+        bankDetails: {
+          select: {
+            accountName: true,
+            bankName: true,
+            accountNumber: true,
+            ifscCode: true,
+            cancelledChequeUrl: true,
+          },
+        },
       },
-      placements: true,
-      bankDetails: true
-    }
-  })
-
-  if (!recruiter) {
-    redirect("/recruiters")
-  }
-
-  const [totalCandidates, totalApplications, selectedCandidates, joinedCandidates] = await Promise.all([
+    }),
     prisma.candidate.count({ where: { recruiterId: id } }),
     prisma.application.count({ where: { candidate: { recruiterId: id } } }),
     prisma.application.count({ where: { candidate: { recruiterId: id }, status: "SELECTED" } }),
     prisma.application.count({ where: { candidate: { recruiterId: id }, status: "JOINED" } }),
   ])
+
+  if (!recruiter) {
+    redirect("/recruiters")
+  }
 
   const stats = [
     { name: "Total Candidates Submitted", value: totalCandidates, icon: Users, color: "text-accent", bg: "bg-accent/10" },
@@ -57,9 +59,9 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
           <h1 className="text-3xl font-bold text-light">{recruiter.name}</h1>
           <p className="text-sm text-muted mt-1">Recruiter Details & Performance Overview</p>
         </div>
-        <a href="/recruiters" className="text-sm font-medium text-accent hover:text-accent-hover transition-colors">
+        <Link href="/recruiters" prefetch={false} className="text-sm font-medium text-accent hover:text-accent-hover transition-colors">
           &larr; Back to Recruiters
-        </a>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
@@ -99,9 +101,9 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
           </div>
 
           <div className="mt-6 pt-4 border-t border-border">
-            <a href={`/recruiters/${id}/edit`} className="block w-full text-center bg-primary hover:bg-border text-light font-medium py-2 rounded-lg border border-border transition-colors">
+            <Link href={`/recruiters/${id}/edit`} prefetch={false} className="block w-full text-center bg-primary hover:bg-border text-light font-medium py-2 rounded-lg border border-border transition-colors">
               Edit Recruiter Profile
-            </a>
+            </Link>
           </div>
         </div>
 

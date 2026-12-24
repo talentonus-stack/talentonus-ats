@@ -23,15 +23,57 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
 
   const company = await prisma.company.findUnique({
     where: { id },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      isConfidential: true,
+      status: true,
+      industry: true,
+      website: true,
+      contactPerson: true,
+      email: true,
+      phone: true,
+      location: true,
+      totalEmployees: true,
+      workingDays: true,
+      workingHours: true,
+      clientSince: true,
+      notes: true,
+      recruitmentFeePercentage: true,
+      paymentTermsDays: true,
+      replacementPeriodDays: true,
+      gstApplicable: true,
+      clientAgreementSigned: true,
+      agreementExpiryDate: true,
+      commercialRemarks: true,
+      round1Name: true,
+      round1Desc: true,
+      round2Name: true,
+      round2Desc: true,
+      round3Name: true,
+      round3Desc: true,
+      finalRoundName: true,
+      finalRoundDesc: true,
       jobs: {
-        include: {
-          _count: {
-            select: { applications: true }
-          },
+        select: {
+          id: true,
+          title: true,
+          location: true,
+          status: true,
           applications: {
-            include: { candidate: true }
-          }
+            select: {
+              status: true,
+              updatedAt: true,
+              candidate: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                  recruiterId: true,
+                  recruiter: { select: { name: true } },
+                },
+              },
+            },
+          },
         },
         orderBy: { postedDate: "desc" }
       }
@@ -51,7 +93,7 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
       const recId = app.candidate?.recruiterId || 'system'
       if (!recruiterStats[recId]) {
         recruiterStats[recId] = {
-          name: app.candidate?.recruiterId ? 'Recruiter User' : 'System / Direct',
+          name: app.candidate?.recruiterId ? (app.candidate?.recruiter?.name || 'Unknown Recruiter') : 'System / Direct',
           submitted: 0,
           shortlisted: 0,
           interviews: 0,
@@ -67,20 +109,6 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
       if (app.status === 'JOINED') recruiterStats[recId].joined++
     })
   })
-
-  // Try to map real names for recruiters
-  const recruiterIds = Object.keys(recruiterStats).filter(id => id !== 'system')
-  if (recruiterIds.length > 0) {
-    const recruiters = await prisma.user.findMany({
-      where: { id: { in: recruiterIds } },
-      select: { id: true, name: true }
-    })
-    recruiters.forEach(r => {
-      if (recruiterStats[r.id]) {
-        recruiterStats[r.id].name = r.name || 'Unknown Recruiter'
-      }
-    })
-  }
 
   const leaderboard = Object.values(recruiterStats).sort((a, b) => b.selected - a.selected || b.interviews - a.interviews).map(r => ({
     ...r,

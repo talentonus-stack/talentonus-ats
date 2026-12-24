@@ -1,8 +1,10 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { Bell, X, AlertCircle, CheckCircle, Info, ExternalLink } from "lucide-react"
 import Link from "next/link"
+
+const NOTIFICATION_POLL_INTERVAL_MS = 45000
 
 type NotificationType = "NEUTRAL" | "SUCCESS" | "ERROR"
 
@@ -20,26 +22,95 @@ export default function RecruiterNotifications({ isAdmin = false, isRecruiter = 
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const inFlightRef = useRef(false)
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const isMountedRef = useRef(true)
 
-  // Fetch notifications
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
+    if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+      return
+    }
+    if (inFlightRef.current) {
+      return
+    }
+
+    inFlightRef.current = true
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+
     try {
-      const res = await fetch("/api/notifications")
-      if (res.ok) {
+      const res = await fetch("/api/notifications", { signal: controller.signal })
+      if (res.ok && isMountedRef.current) {
         const data = await res.json()
-        setNotifications(data)
+        if (isMountedRef.current) {
+          setNotifications(data)
+        }
       }
     } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return
+      }
       console.error("Failed to fetch notifications:", error)
+    } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null
+      }
+      inFlightRef.current = false
     }
-  }
-
-  // Initial fetch and polling
-  useEffect(() => {
-    fetchNotifications()
-    const interval = setInterval(fetchNotifications, 10000) // Poll every 10 seconds
-    return () => clearInterval(interval)
   }, [])
+
+  // Visibility-aware polling (45s while tab is visible, paused while hidden)
+  useEffect(() => {
+    isMountedRef.current = true
+    let intervalId: ReturnType<typeof setInterval> | null = null
+
+    const stopPolling = () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId)
+        intervalId = null
+      }
+    }
+
+    const startPolling = () => {
+      if (intervalId === null) {
+        intervalId = setInterval(() => {
+          void fetchNotifications()
+        }, NOTIFICATION_POLL_INTERVAL_MS)
+      }
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void fetchNotifications()
+        startPolling()
+      } else {
+        stopPolling()
+      }
+    }
+
+    if (document.visibilityState === "visible") {
+      // Schedule on microtask so initial async fetch does not trigger set-state-in-effect lint rule
+      Promise.resolve().then(() => {
+        if (isMountedRef.current) {
+          void fetchNotifications()
+        }
+      })
+      startPolling()
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange)
+
+    return () => {
+      isMountedRef.current = false
+      stopPolling()
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort()
+        abortControllerRef.current = null
+      }
+      inFlightRef.current = false
+    }
+  }, [fetchNotifications])
 
   // Close dropdown when clicking outside
   useEffect(() => {

@@ -18,15 +18,46 @@ export default async function RecruiterEarningsPage() {
   const isRecruiter = (session.user as { role?: string }).role === "RECRUITER"
   const useBrandTheme = isRecruiter || isAssociatePartner
 
-  // 1. Fetch Normal Recruiter Payouts
-  const recruiterPlacements = await prisma.placement.findMany({
-    where: { recruiterId: userId },
-    include: {
-      candidate: true,
-      company: true
-    },
-    orderBy: { createdAt: "desc" }
-  })
+  // Fetch Recruiter Payouts and (when Associate Partner) Operations Payouts concurrently
+  const [recruiterPlacements, opsPayouts] = await Promise.all([
+    prisma.placement.findMany({
+      where: { recruiterId: userId },
+      select: {
+        id: true,
+        recruiterShare: true,
+        recruiterPaymentStatus: true,
+        recruiterPaidDate: true,
+        createdAt: true,
+        candidate: {
+          select: {
+            firstName: true,
+            lastName: true,
+          },
+        },
+        company: {
+          select: {
+            name: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" }
+    }),
+    isAssociatePartner
+      ? prisma.operationsPayout.findMany({
+          where: { associatePartnerId: userId },
+          select: {
+            id: true,
+            candidateName: true,
+            companyName: true,
+            amount: true,
+            status: true,
+            paidDate: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" }
+        })
+      : Promise.resolve([])
+  ])
 
   const mappedRecruiterPayouts = recruiterPlacements.map(p => ({
     id: p.id,
@@ -38,24 +69,15 @@ export default async function RecruiterEarningsPage() {
     date: p.recruiterPaidDate || p.createdAt
   }))
 
-  // 2. Fetch Operations Payouts (Only if Associate Partner)
-  let mappedOperationsPayouts: any[] = []
-  if (isAssociatePartner) {
-    const opsPayouts = await prisma.operationsPayout.findMany({
-      where: { associatePartnerId: userId },
-      orderBy: { createdAt: "desc" }
-    })
-
-    mappedOperationsPayouts = opsPayouts.map(op => ({
-      id: op.id,
-      type: "Operations Share",
-      candidateName: op.candidateName,
-      companyName: op.companyName,
-      earnings: op.amount,
-      status: op.status,
-      date: op.paidDate || op.createdAt
-    }))
-  }
+  const mappedOperationsPayouts = opsPayouts.map(op => ({
+    id: op.id,
+    type: "Operations Share",
+    candidateName: op.candidateName,
+    companyName: op.companyName,
+    earnings: op.amount,
+    status: op.status,
+    date: op.paidDate || op.createdAt
+  }))
 
   const combinedEarnings = [...mappedRecruiterPayouts, ...mappedOperationsPayouts].sort((a, b) => {
     return new Date(b.date).getTime() - new Date(a.date).getTime()

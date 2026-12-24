@@ -20,100 +20,133 @@ export default async function RecruiterPaymentsPage() {
   const useBrandTheme = isAdmin || sessionUser.role === "ASSOCIATE_PARTNER"
   const currentUserId = sessionUser.id || ""
 
-  // Fetch only placements that have a recruiter attached
-  let placements = await prisma.placement.findMany({
-    where: { recruiterId: { not: null } },
-    include: {
-      candidate: true,
-      company: true,
-      job: true,
-      recruiter: { select: SAFE_USER_SUMMARY_SELECT },
-      application: true,
-      ...(isAdmin ? { operationsPayout: { select: { id: true, status: true, amount: true, associatePartnerId: true } } } : {}),
-    },
-    orderBy: { createdAt: "desc" }
-  })
-
-  // Security: Strip internal Talentonus margins if the user is an Associate Partner
-  if (!isAdmin) {
-    placements = placements.map(p => ({
-      ...p,
-      talentonusShare: 0,
-      placementValue: 0
-    }))
-  }
-
-  // Operations Share Payouts: Admin sees all; Associate Partner sees strictly their own allocated earnings
-  const operationsPayouts = await prisma.operationsPayout.findMany({
-    where: isAdmin ? {} : { associatePartnerId: currentUserId },
-    include: {
-      associatePartner: { select: SAFE_USER_SUMMARY_SELECT },
-      placement: {
-        include: {
-          application: true
-        }
-      }
-    },
-    orderBy: { createdAt: "desc" }
-  })
-
-  // Admin-only data: unallocated placements, eligible recruiters/partners, and allocation audit trail
-  let unallocatedPlacements: any[] = []
-  let eligibleRecruiters: { id: string; name: string | null; email: string; role: string; commissionPercentage: number | null }[] = []
-  let associatePartners: { id: string; name: string | null; email: string }[] = []
-  let auditLogs: any[] = []
-
-  if (isAdmin) {
-    const [unallocated, recruiters, partners] = await Promise.all([
-      prisma.placement.findMany({
-        where: { operationsPayout: null },
-        include: {
-          candidate: true,
-          company: true,
-          job: true,
-          recruiter: { select: SAFE_USER_SUMMARY_SELECT },
-          application: true,
-        },
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.user.findMany({
-        where: { role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] }, status: "ACTIVE" },
-        select: { id: true, name: true, email: true, role: true, commissionPercentage: true },
-        orderBy: { name: "asc" },
-      }),
-      prisma.user.findMany({
-        where: { role: "ASSOCIATE_PARTNER", status: "ACTIVE" },
-        select: SAFE_USER_SUMMARY_SELECT,
-        orderBy: { name: "asc" },
-      }),
-    ])
-    unallocatedPlacements = unallocated
-    eligibleRecruiters = recruiters
-    associatePartners = partners
-
-    try {
-      auditLogs = await prisma.payoutAllocationAudit.findMany({
-        include: {
-          placement: {
-            include: {
-              candidate: true,
-              company: true,
-              job: true,
+  // Fetch all required payout data concurrently with narrow field projections
+  const [
+    rawPlacements,
+    operationsPayouts,
+    unallocatedPlacements,
+    eligibleRecruiters,
+    associatePartners,
+    auditLogs,
+  ] = await Promise.all([
+    prisma.placement.findMany({
+      where: { recruiterId: { not: null } },
+      select: {
+        id: true,
+        recruiterId: true,
+        placementValue: true,
+        recruiterShare: true,
+        talentonusShare: true,
+        recruiterCommissionPercentage: true,
+        recruiterPaymentStatus: true,
+        recruiterPaidDate: true,
+        candidate: { select: { firstName: true, lastName: true } },
+        company: { select: { name: true } },
+        recruiter: { select: SAFE_USER_SUMMARY_SELECT },
+        application: { select: { status: true } },
+        ...(isAdmin
+          ? {
+              operationsPayout: {
+                select: {
+                  id: true,
+                  status: true,
+                  amount: true,
+                  associatePartnerId: true,
+                },
+              },
+            }
+          : {}),
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    // Operations Share Payouts: Admin sees all; Associate Partner sees strictly their own allocated earnings
+    prisma.operationsPayout.findMany({
+      where: isAdmin ? {} : { associatePartnerId: currentUserId },
+      select: {
+        id: true,
+        placementId: true,
+        associatePartnerId: true,
+        candidateName: true,
+        companyName: true,
+        amount: true,
+        status: true,
+        paidDate: true,
+        associatePartner: { select: SAFE_USER_SUMMARY_SELECT },
+        placement: {
+          select: {
+            application: {
+              select: { status: true },
             },
           },
-          changedBy: { select: SAFE_USER_SUMMARY_SELECT },
-          previousRecruiter: { select: SAFE_USER_SUMMARY_SELECT },
-          newRecruiter: { select: SAFE_USER_SUMMARY_SELECT },
-          previousAssociatePartner: { select: SAFE_USER_SUMMARY_SELECT },
-          newAssociatePartner: { select: SAFE_USER_SUMMARY_SELECT },
         },
-        orderBy: { createdAt: "desc" },
-        take: 100,
-      })
-    } catch {
-      auditLogs = []
-    }
-  }
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    isAdmin
+      ? prisma.placement.findMany({
+          where: { operationsPayout: null },
+          select: {
+            id: true,
+            talentonusShare: true,
+            candidate: { select: { firstName: true, lastName: true } },
+            company: { select: { name: true } },
+          },
+          orderBy: { createdAt: "desc" },
+        })
+      : Promise.resolve([]),
+    isAdmin
+      ? prisma.user.findMany({
+          where: { role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] }, status: "ACTIVE" },
+          select: { id: true, name: true, email: true, role: true, commissionPercentage: true },
+          orderBy: { name: "asc" },
+        })
+      : Promise.resolve([]),
+    isAdmin
+      ? prisma.user.findMany({
+          where: { role: "ASSOCIATE_PARTNER", status: "ACTIVE" },
+          select: SAFE_USER_SUMMARY_SELECT,
+          orderBy: { name: "asc" },
+        })
+      : Promise.resolve([]),
+    isAdmin
+      ? prisma.payoutAllocationAudit
+          .findMany({
+            select: {
+              id: true,
+              placementId: true,
+              createdAt: true,
+              actionType: true,
+              previousRecruiterShare: true,
+              newRecruiterShare: true,
+              previousOperationsShare: true,
+              newOperationsShare: true,
+              placement: {
+                select: {
+                  candidate: { select: { firstName: true, lastName: true } },
+                  company: { select: { name: true } },
+                },
+              },
+              changedBy: { select: SAFE_USER_SUMMARY_SELECT },
+              previousRecruiter: { select: SAFE_USER_SUMMARY_SELECT },
+              newRecruiter: { select: SAFE_USER_SUMMARY_SELECT },
+              previousAssociatePartner: { select: SAFE_USER_SUMMARY_SELECT },
+              newAssociatePartner: { select: SAFE_USER_SUMMARY_SELECT },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 100,
+          })
+          .catch(() => [])
+      : Promise.resolve([]),
+  ])
+
+  // Security: Strip internal Talentonus margins if the user is an Associate Partner
+  const placements = !isAdmin
+    ? rawPlacements.map((p) => ({
+        ...p,
+        talentonusShare: 0,
+        placementValue: 0,
+      }))
+    : rawPlacements
 
   return (
     <div className="animate-fade-in max-w-7xl mx-auto">

@@ -149,6 +149,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
             <Link
               key={item.name}
               href={item.href}
+              prefetch={false}
               className={`group flex items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${linkStateClass}`}
             >
               <item.icon

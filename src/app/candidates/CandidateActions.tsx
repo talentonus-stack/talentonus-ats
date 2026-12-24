@@ -15,6 +15,7 @@ export default function CandidateActions({ candidate, isAdmin }: { candidate: an
     <div className="flex items-center justify-end gap-3 text-muted">
       <Link
         href={`/candidates/${candidate.id}`}
+        prefetch={false}
         className="hover:text-accent transition-colors"
         title="View Candidate"
       >
@@ -24,6 +25,7 @@ export default function CandidateActions({ candidate, isAdmin }: { candidate: an
         <>
           <Link
             href={`/candidates/${candidate.id}/edit`}
+            prefetch={false}
             className="hover:text-accent transition-colors"
             title="Edit Candidate"
           >

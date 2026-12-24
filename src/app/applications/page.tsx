@@ -29,9 +29,20 @@ export default async function ApplicationsPage() {
   try {
     const [fetchedApps, fetchedPartners] = await Promise.all([
       prisma.application.findMany({
-        include: {
-          candidate: true,
-          job: true,
+        select: {
+          id: true,
+          status: true,
+          candidate: {
+            select: {
+              firstName: true,
+              lastName: true,
+            },
+          },
+          job: {
+            select: {
+              title: true,
+            },
+          },
         },
         orderBy: { updatedAt: "desc" }
       }),
@@ -68,7 +79,6 @@ export default async function ApplicationsPage() {
       />
 
       <KanbanBoard
-        key={applications.map((app) => `${app.id}:${app.status}`).join("|")}
         initialApplications={applications}
         isAdmin={isAdmin}
         useBrandTheme={useBrandTheme}

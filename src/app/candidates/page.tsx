@@ -85,45 +85,10 @@ export default async function CandidatesPage({
     }
   }
 
-  if (jobFilter || stageFilter) {
-    try {
-      // 1. Identify the latest application for each candidate using a parameterized raw SQL CTE.
-      // We partition by "candidateId", order by "createdAt" DESC, and id DESC to resolve ties.
-      // Then we filter out only those where row number = 1 (the latest),
-      // and match the requested jobId and/or status if they were provided.
-      const latestAppMatches: { candidateId: string }[] = await prisma.$queryRaw`
-        WITH RankedApps AS (
-          SELECT "candidateId", "jobId", "status",
-                 ROW_NUMBER() OVER(PARTITION BY "candidateId" ORDER BY "createdAt" DESC, "id" DESC) as rn
-          FROM "Application"
-        )
-        SELECT "candidateId"
-        FROM RankedApps
-        WHERE rn = 1
-          ${jobFilter ? Prisma.sql`AND "jobId" = ${jobFilter}` : Prisma.empty}
-          ${stageFilter ? Prisma.sql`AND "status" = ${stageFilter}::"ApplicationStatus"` : Prisma.empty}
-      `;
-
-      const candidateIds = latestAppMatches.map(m => m.candidateId);
-
-      // If no candidates matched the CTE filter, pass an impossible ID to ensure count/findMany return 0 correctly
-      whereClause.id = { in: candidateIds.length > 0 ? candidateIds : ['__NO_MATCH__'] };
-    } catch (err) {
-      console.error("Error executing raw query for application filtering:", err);
-      whereClause.id = { in: ['__ERROR__'] };
-    }
-  }
-
-  if (recruiterFilter) {
-    whereClause.recruiterId = recruiterFilter;
-  }
-
-
-
   const userRole = (session.user as { role?: string }).role
   const isAdmin = userRole === "ADMIN"
 
-  const [activeJobs, activeRecruiters, associatePartners] = await Promise.all([
+  const [activeJobs, activeRecruiters, associatePartners, latestAppMatches] = await Promise.all([
     prisma.job.findMany({ where: { status: "OPEN" }, select: { id: true, title: true }, orderBy: { postedDate: 'desc' } }),
     prisma.user.findMany({ where: { status: "ACTIVE", role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     isAdmin
@@ -132,8 +97,39 @@ export default async function CandidatesPage({
           select: SAFE_USER_SUMMARY_SELECT,
           orderBy: { name: "asc" },
         })
-      : Promise.resolve([])
+      : Promise.resolve([]),
+    jobFilter || stageFilter
+      ? prisma.$queryRaw<{ candidateId: string }[]>`
+          WITH RankedApps AS (
+            SELECT "candidateId", "jobId", "status",
+                   ROW_NUMBER() OVER(PARTITION BY "candidateId" ORDER BY "createdAt" DESC, "id" DESC) as rn
+            FROM "Application"
+          )
+          SELECT "candidateId"
+          FROM RankedApps
+          WHERE rn = 1
+            ${jobFilter ? Prisma.sql`AND "jobId" = ${jobFilter}` : Prisma.empty}
+            ${stageFilter ? Prisma.sql`AND "status" = ${stageFilter}::"ApplicationStatus"` : Prisma.empty}
+        `.catch((err) => {
+          console.error("Error executing raw query for application filtering:", err);
+          return null;
+        })
+      : Promise.resolve(undefined),
   ]);
+
+  if (jobFilter || stageFilter) {
+    if (latestAppMatches === null) {
+      whereClause.id = { in: ['__ERROR__'] };
+    } else if (latestAppMatches) {
+      const candidateIds = latestAppMatches.map(m => m.candidateId);
+      // If no candidates matched the CTE filter, pass an impossible ID to ensure count/findMany return 0 correctly
+      whereClause.id = { in: candidateIds.length > 0 ? candidateIds : ['__NO_MATCH__'] };
+    }
+  }
+
+  if (recruiterFilter) {
+    whereClause.recruiterId = recruiterFilter;
+  }
 
   const buildPageUrl = (page: number) => {
     const params = new URLSearchParams();
@@ -156,20 +152,35 @@ export default async function CandidatesPage({
     // Attempt concurrent fetch for requested page
     const skipAttempt = (requestedPage - 1) * take;
 
+    const candidateSelect = {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+      experience: true,
+      currentSalary: true,
+      expectedSalary: true,
+      noticePeriod: true,
+      recruiter: { select: { name: true } },
+      applications: {
+        select: {
+          id: true,
+          status: true,
+          job: { select: { title: true } },
+        },
+        orderBy: { createdAt: "desc" as const },
+        take: 1,
+      },
+    }
+
     const [fetchedCount, fetchedCandidates] = await Promise.all([
       prisma.candidate.count({ where: whereClause }),
       prisma.candidate.findMany({
         where: whereClause,
         take,
         skip: skipAttempt,
-        include: {
-          recruiter: { select: SAFE_USER_SUMMARY_SELECT },
-          applications: {
-            include: { job: true },
-            orderBy: { createdAt: "desc" },
-            take: 1
-          }
-        },
+        select: candidateSelect,
         orderBy: { createdAt: "desc" }
       })
     ]);
@@ -187,14 +198,7 @@ export default async function CandidatesPage({
           where: whereClause,
           take,
           skip: actualSkip,
-          include: {
-            recruiter: { select: SAFE_USER_SUMMARY_SELECT },
-            applications: {
-              include: { job: true },
-              orderBy: { createdAt: "desc" },
-              take: 1
-            }
-          },
+          select: candidateSelect,
           orderBy: { createdAt: "desc" }
         });
       } else {
@@ -246,7 +250,7 @@ export default async function CandidatesPage({
                 return (
                   <tr key={candidate.id} className="hover:bg-primary/50 transition-colors group">
                     <td className="px-4 py-4 text-sm truncate" title={`${candidate.firstName} ${candidate.lastName || ''}`}>
-                      <Link href={`/candidates/${candidate.id}`} className="font-semibold text-light group-hover:text-accent transition-colors truncate block">
+                      <Link href={`/candidates/${candidate.id}`} prefetch={false} className="font-semibold text-light group-hover:text-accent transition-colors truncate block">
                         {candidate.firstName} {candidate.lastName || ''}
                       </Link>
                       <div className={`text-xs mt-1 truncate ${useBrandTheme ? 'text-muted' : 'text-gray-500'}`} title={candidate.email}>{candidate.email}</div>

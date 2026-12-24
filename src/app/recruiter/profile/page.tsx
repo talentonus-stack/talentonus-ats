@@ -14,47 +14,89 @@ export default async function RecruiterProfilePage() {
 
   const recruiterId = (session.user as any).id
 
-  const recruiter = await prisma.user.findUnique({
-    where: { id: recruiterId },
-    select: {
-      ...SAFE_USER_PROFILE_SELECT,
-      placements: {
-        include: {
-          candidate: true,
-          company: true,
-          job: true,
-          application: true
-        }
+  const [recruiter, applicationStatusGroups] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: recruiterId },
+      select: {
+        ...SAFE_USER_PROFILE_SELECT,
+        placements: {
+          select: {
+            id: true,
+            recruiterShare: true,
+            recruiterPaymentStatus: true,
+            createdAt: true,
+            candidate: {
+              select: {
+                firstName: true,
+                lastName: true,
+              },
+            },
+            company: {
+              select: {
+                name: true,
+                isConfidential: true,
+              },
+            },
+            job: {
+              select: {
+                title: true,
+              },
+            },
+            application: {
+              select: {
+                status: true,
+              },
+            },
+          },
+        },
+        bankDetails: {
+          select: {
+            accountName: true,
+            accountNumber: true,
+            bankName: true,
+            ifscCode: true,
+            cancelledChequeUrl: true,
+          },
+        },
       },
-      bankDetails: true
-    }
-  })
+    }),
+    prisma.application.groupBy({
+      by: ["status"],
+      where: {
+        candidate: {
+          recruiterId: recruiterId,
+        },
+      },
+      _count: { _all: true },
+    }),
+  ])
 
   if (!recruiter) {
     redirect("/recruiter-login")
   }
 
-  // Fetch applications tied to candidates submitted by this recruiter
-  const applications = await prisma.application.findMany({
-    where: {
-      candidate: {
-        recruiterId: recruiterId
-      }
-    },
-    include: {
-      job: {
-        include: { company: true }
-      },
-      candidate: true
-    },
-    orderBy: { updatedAt: 'desc' }
-  })
-
   // Placement Statistics
-  const totalSubmitted = applications.length
-  const interviewed = applications.filter(a => ['L1_SCHEDULED', 'L2_SCHEDULED', 'FINAL_ROUND_SCHEDULED', 'L1_CLEARED', 'L2_CLEARED', 'SELECTED', 'JOINED'].includes(a.status)).length
-  const selected = applications.filter(a => a.status === "SELECTED" || a.status === "JOINED").length
-  const joined = applications.filter(a => a.status === "JOINED").length
+  const interviewedStatuses = new Set([
+    "L1_SCHEDULED",
+    "L2_SCHEDULED",
+    "FINAL_ROUND_SCHEDULED",
+    "L1_CLEARED",
+    "L2_CLEARED",
+    "SELECTED",
+    "JOINED",
+  ])
+  let totalSubmitted = 0
+  let interviewed = 0
+  let selected = 0
+  let joined = 0
+
+  for (const group of applicationStatusGroups) {
+    const count = group._count._all
+    totalSubmitted += count
+    if (interviewedStatuses.has(group.status)) interviewed += count
+    if (group.status === "SELECTED" || group.status === "JOINED") selected += count
+    if (group.status === "JOINED") joined += count
+  }
 
   const selectionRatio = totalSubmitted > 0 ? Math.round((selected / totalSubmitted) * 100) : 0
   const joiningRatio = selected > 0 ? Math.round((joined / selected) * 100) : 0

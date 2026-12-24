@@ -85,10 +85,10 @@ export default async function RecruitersPage() {
                   </span>
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-medium flex items-center justify-end gap-3 text-muted">
-                  <Link href={`/recruiters/${r.id}`} className="hover:text-accent transition-colors" title="View Recruiter">
+                  <Link href={`/recruiters/${r.id}`} prefetch={false} className="hover:text-accent transition-colors" title="View Recruiter">
                     <Eye className="w-4 h-4" />
                   </Link>
-                  <Link href={`/recruiters/${r.id}/edit`} className="hover:text-accent transition-colors" title="Edit Recruiter">
+                  <Link href={`/recruiters/${r.id}/edit`} prefetch={false} className="hover:text-accent transition-colors" title="Edit Recruiter">
                     <Pencil className="w-4 h-4" />
                   </Link>
                   <DisableButton id={r.id} status={r.status} isAdmin={isAdmin} useBrandTheme={useBrandTheme} />

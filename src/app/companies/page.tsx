@@ -16,17 +16,23 @@ export default async function CompaniesPage() {
   }
 
   const companies = await prisma.company.findMany({
-    include: {
+    select: {
+      id: true,
+      name: true,
+      website: true,
+      status: true,
+      industry: true,
       _count: {
         select: { jobs: true }
       },
       jobs: {
-        include: {
+        select: {
           _count: {
             select: { applications: true }
           },
           applications: {
-            where: { status: "JOINED" }
+            where: { status: "JOINED" },
+            select: { id: true }
           }
         }
       }

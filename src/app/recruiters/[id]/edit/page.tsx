@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
+import Link from "next/link"
 import prisma from "@/lib/prisma"
 import { SAFE_USER_PROFILE_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
@@ -190,7 +191,7 @@ export default async function EditRecruiterPage({ params }: { params: Promise<{ 
           </div>
         </div>
         <div className="mt-8 flex justify-end gap-4 border-t border-border pt-8">
-          <a href="/recruiters" className="rounded-lg border border-border bg-primary px-5 py-2.5 text-sm font-medium text-light hover:border-accent hover:text-accent transition-all duration-200">Cancel</a>
+          <Link href="/recruiters" prefetch={false} className="rounded-lg border border-border bg-primary px-5 py-2.5 text-sm font-medium text-light hover:border-accent hover:text-accent transition-all duration-200">Cancel</Link>
           <button type="submit" className={`rounded-lg bg-accent px-5 py-2.5 text-sm font-bold text-primary hover:bg-accent-hover transition-all duration-200 ${useBrandTheme ? '' : 'hover:scale-[1.02] shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]'}`}>Save Changes</button>
         </div>
       </form>

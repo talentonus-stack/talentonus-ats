@@ -19,15 +19,38 @@ export default async function PlacementsPage() {
   const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
   let placements = await prisma.placement.findMany({
-    include: {
-      candidate: true,
-      company: true,
-      job: true,
+    select: {
+      id: true,
+      offeredCTC: true,
+      expectedJoiningDate: true,
+      placementValue: true,
+      talentonusShare: true,
+      recruiterShare: true,
+      recruiterPaymentStatus: true,
+      status: true,
+      candidate: {
+        select: {
+          firstName: true,
+          lastName: true,
+        },
+      },
+      company: {
+        select: {
+          name: true,
+        },
+      },
+      job: {
+        select: {
+          title: true,
+        },
+      },
       recruiter: { select: SAFE_USER_SUMMARY_SELECT },
       ...(isAdmin
         ? {
             operationsPayout: {
-              include: {
+              select: {
+                amount: true,
+                status: true,
                 associatePartner: { select: SAFE_USER_SUMMARY_SELECT },
               },
             },

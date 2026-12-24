@@ -18,8 +18,30 @@ export default async function RecruiterJobsPage() {
   try {
     jobs = await prisma.job.findMany({
       where: { status: "OPEN" },
-      include: {
-        company: true
+      select: {
+        id: true,
+        jobReference: true,
+        title: true,
+        department: true,
+        location: true,
+        experience: true,
+        skills: true,
+        salaryRange: true,
+        industry: true,
+        workingDays: true,
+        workingHours: true,
+        priority: true,
+        gender: true,
+        vacancies: true,
+        description: true,
+        jobTiming: true,
+        postedDate: true,
+        company: {
+          select: {
+            name: true,
+            isConfidential: true,
+          },
+        },
       },
       orderBy: { postedDate: "desc" }
     })

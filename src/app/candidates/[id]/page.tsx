@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
+import Link from "next/link"
 import prisma from "@/lib/prisma"
 import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
@@ -61,13 +62,13 @@ export default async function CandidateDetailsPage({ params }: { params: Promise
         </div>
         <div className="flex space-x-3 items-center">
           {isAdmin && (
-            <a href={`/candidates/${id}/edit`} className="bg-primary-lighter border border-border text-light px-4 py-2 rounded-md hover:bg-primary font-medium text-sm">
+            <Link href={`/candidates/${id}/edit`} prefetch={false} className="bg-primary-lighter border border-border text-light px-4 py-2 rounded-md hover:bg-primary font-medium text-sm">
               Edit
-            </a>
+            </Link>
           )}
-          <a href="/candidates" className="text-sm font-medium text-accent hover:text-accent-hover py-2">
+          <Link href="/candidates" prefetch={false} className="text-sm font-medium text-accent hover:text-accent-hover py-2">
             &larr; Back
-          </a>
+          </Link>
         </div>
       </div>
 

@@ -15,6 +15,7 @@ export default async function NewCandidatePage({ searchParams }: { searchParams:
   try {
     activeJobs = await prisma.job.findMany({
       where: { status: "OPEN" },
+      select: { id: true, title: true, location: true },
       orderBy: { title: "asc" }
     })
   } catch (e) {

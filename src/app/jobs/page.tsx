@@ -43,8 +43,20 @@ export default async function JobsPage({
   try {
     jobs = await prisma.job.findMany({
       where: whereClause,
-      include: {
-        company: true,
+      select: {
+        id: true,
+        title: true,
+        jobReference: true,
+        experience: true,
+        location: true,
+        priority: true,
+        status: true,
+        postedDate: true,
+        company: {
+          select: {
+            name: true
+          }
+        },
         applications: {
           select: {
             status: true

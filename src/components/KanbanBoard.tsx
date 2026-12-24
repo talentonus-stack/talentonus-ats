@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { PIPELINE_STATUSES } from "@/lib/applicationStatus"
 import ApplicationStatusModals, {
@@ -30,14 +30,47 @@ export default function KanbanBoard({
 }) {
   const showBrandTheme = isAdmin || useBrandTheme
   const [applications, setApplications] = useState(initialApplications)
+  const [prevInitialApplications, setPrevInitialApplications] = useState(initialApplications)
   const [toastMessage, setToastMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null)
   const [pendingTransition, setPendingTransition] = useState<PendingStatusTransition | null>(null)
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  if (initialApplications !== prevInitialApplications) {
+    setPrevInitialApplications(initialApplications)
+    setApplications(initialApplications)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current)
+      }
+    }
+  }, [])
+
+  const applicationsByStatus = useMemo(() => {
+    const grouped: Record<string, Application[]> = {}
+    for (const status of PIPELINE_STATUSES) {
+      grouped[status] = []
+    }
+    for (const app of applications) {
+      if (grouped[app.status]) {
+        grouped[app.status].push(app)
+      } else {
+        grouped[app.status] = [app]
+      }
+    }
+    return grouped
+  }, [applications])
 
   const router = useRouter()
 
   const showToast = (text: string, type: 'success' | 'error') => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current)
+    }
     setToastMessage({ text, type })
-    setTimeout(() => setToastMessage(null), 3000)
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 3000)
   }
 
   const handleStatusChange = async (appId: string, newStatus: string) => {
@@ -121,34 +154,37 @@ export default function KanbanBoard({
           }}
         />
 
-        {PIPELINE_STATUSES.map(status => (
-          <div key={status} className="flex w-80 flex-shrink-0 flex-col rounded-2xl bg-primary-lighter border border-border p-4 shadow-sm">
-            <h3 className="mb-4 text-xs font-bold text-muted uppercase tracking-wider border-b border-border pb-2">{status === "L1_SCHEDULED" ? "L1 Schedule" : status === "L2_SCHEDULED" ? "L2 Schedule" : status === "FINAL_ROUND_SCHEDULED" ? "Final Round Schedule" : status === "SUBMITTED_TO_CLIENT" ? "Submitted To Client" : status.replace(/_/g, ' ')}</h3>
-            <div className="flex flex-1 flex-col gap-3 overflow-y-auto custom-scrollbar pr-1">
-              {applications.filter(app => app.status === status).map(app => (
-                <div key={app.id} className="rounded-xl bg-primary border border-border hover:border-accent/50 transition-colors p-4 shadow-sm text-light">
-                  <p className="font-bold text-sm text-light">{app.candidate.firstName} {app.candidate.lastName || ''}</p>
-                  <p className="text-xs text-muted mb-4 truncate">{app.job.title}</p>
+        {PIPELINE_STATUSES.map(status => {
+          const columnApps = applicationsByStatus[status] || []
+          return (
+            <div key={status} className="flex w-80 flex-shrink-0 flex-col rounded-2xl bg-primary-lighter border border-border p-4 shadow-sm">
+              <h3 className="mb-4 text-xs font-bold text-muted uppercase tracking-wider border-b border-border pb-2">{status === "L1_SCHEDULED" ? "L1 Schedule" : status === "L2_SCHEDULED" ? "L2 Schedule" : status === "FINAL_ROUND_SCHEDULED" ? "Final Round Schedule" : status === "SUBMITTED_TO_CLIENT" ? "Submitted To Client" : status.replace(/_/g, ' ')}</h3>
+              <div className="flex flex-1 flex-col gap-3 overflow-y-auto custom-scrollbar pr-1">
+                {columnApps.map(app => (
+                  <div key={app.id} className="rounded-xl bg-primary border border-border hover:border-accent/50 transition-colors p-4 shadow-sm text-light">
+                    <p className="font-bold text-sm text-light">{app.candidate.firstName} {app.candidate.lastName || ''}</p>
+                    <p className="text-xs text-muted mb-4 truncate">{app.job.title}</p>
 
-                  <select
-                    className="block w-full rounded-lg border border-border bg-primary-lighter px-3 py-2 text-xs font-medium shadow-sm focus:border-accent focus:ring-1 focus:ring-accent transition-all cursor-pointer"
-                    value={app.status}
-                    onChange={(e) => handleStatusChange(app.id, e.target.value)}
-                  >
-                    {PIPELINE_STATUSES.map(s => (
-                      <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-              {applications.filter(app => app.status === status).length === 0 && (
-                <div className="rounded-xl border-2 border-dashed border-border/50 p-6 flex items-center justify-center h-24">
-                  <span className="text-xs font-medium text-muted">No applications</span>
-                </div>
-              )}
+                    <select
+                      className="block w-full rounded-lg border border-border bg-primary-lighter px-3 py-2 text-xs font-medium shadow-sm focus:border-accent focus:ring-1 focus:ring-accent transition-all cursor-pointer"
+                      value={app.status}
+                      onChange={(e) => handleStatusChange(app.id, e.target.value)}
+                    >
+                      {PIPELINE_STATUSES.map(s => (
+                        <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+                {columnApps.length === 0 && (
+                  <div className="rounded-xl border-2 border-dashed border-border/50 p-6 flex items-center justify-center h-24">
+                    <span className="text-xs font-medium text-muted">No applications</span>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

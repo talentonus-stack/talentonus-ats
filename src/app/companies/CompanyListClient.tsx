@@ -1,9 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { deleteCompany } from "./actions"
-import { Eye, Edit2, Trash2, X, AlertTriangle } from "lucide-react"
+import { Eye, Edit2, Trash2, X, AlertTriangle, CheckCircle2 } from "lucide-react"
 
 type CompanyStat = {
   id: string
@@ -21,26 +21,46 @@ export default function CompanyListClient({ companies, isAdmin, useBrandTheme = 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [companyToDelete, setCompanyToDelete] = useState<CompanyStat | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [deleteMessage, setDeleteMessage] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [successToast, setSuccessToast] = useState<string | null>(null)
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current)
+      }
+    }
+  }, [])
+
+  const showSuccessToast = (message: string) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current)
+    }
+    setSuccessToast(message)
+    toastTimerRef.current = setTimeout(() => {
+      setSuccessToast(null)
+    }, 3000)
+  }
 
   const confirmDelete = (company: CompanyStat) => {
     setCompanyToDelete(company)
-    setDeleteMessage(null)
+    setDeleteError(null)
     setDeleteModalOpen(true)
   }
 
   const handleDelete = async () => {
     if (!companyToDelete) return
     setIsDeleting(true)
+    setDeleteError(null)
     try {
       const res = await deleteCompany(companyToDelete.id)
-      setDeleteMessage(res.message)
-      setTimeout(() => {
-        setDeleteModalOpen(false)
-        setCompanyToDelete(null)
-      }, 2000)
-    } catch (e: any) {
-      setDeleteMessage(e.message || "Failed to delete company")
+      setDeleteModalOpen(false)
+      setCompanyToDelete(null)
+      showSuccessToast(res.message)
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Failed to delete company"
+      setDeleteError(message)
     } finally {
       setIsDeleting(false)
     }
@@ -48,6 +68,19 @@ export default function CompanyListClient({ companies, isAdmin, useBrandTheme = 
 
   return (
     <>
+      {successToast && (
+        <div
+          role="status"
+          className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-5 py-3 rounded-xl shadow-lg border text-sm font-semibold animate-fade-in ${
+            showBrandTheme
+              ? "bg-[#FFFFFF] text-[#0D0D0D] border-[#0D0D0D]/15 border-l-4 border-l-[#D91035]"
+              : "bg-primary-lighter text-light border-border"
+          }`}
+        >
+          <CheckCircle2 className={`w-4 h-4 shrink-0 ${showBrandTheme ? "text-[#D91035]" : "text-accent"}`} />
+          <span>{successToast}</span>
+        </div>
+      )}
       <div className="overflow-hidden rounded-2xl border border-border bg-primary-lighter shadow-lg">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-border">
@@ -65,7 +98,7 @@ export default function CompanyListClient({ companies, isAdmin, useBrandTheme = 
               {companies.map((company) => (
                 <tr key={company.id} className="hover:bg-primary/50 transition-colors group">
                   <td className="whitespace-nowrap px-6 py-4">
-                    <Link href={`/companies/${company.id}`} className="block">
+                    <Link href={`/companies/${company.id}`} prefetch={false} className="block">
                       <div className="text-sm font-bold text-light group-hover:text-accent transition-colors">{company.name}</div>
                       <div className="text-xs text-muted mt-1">{company.website || 'No website'}</div>
                       <span className={`mt-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
@@ -87,12 +120,12 @@ export default function CompanyListClient({ companies, isAdmin, useBrandTheme = 
                   <td className="whitespace-nowrap px-6 py-4 text-center text-sm text-accent font-bold">{company.hiredCandidates}</td>
                   <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-medium">
                     <div className="flex items-center justify-end gap-3">
-                      <Link href={`/companies/${company.id}`} className="text-muted hover:text-accent transition-colors p-1" title="View Dashboard">
+                      <Link href={`/companies/${company.id}`} prefetch={false} className="text-muted hover:text-accent transition-colors p-1" title="View Dashboard">
                         <Eye className="w-4 h-4" />
                       </Link>
                       {isAdmin && (
                         <>
-                          <Link href={`/companies/${company.id}/edit`} className="text-muted hover:text-light transition-colors p-1" title="Edit Company">
+                          <Link href={`/companies/${company.id}/edit`} prefetch={false} className="text-muted hover:text-light transition-colors p-1" title="Edit Company">
                             <Edit2 className="w-4 h-4" />
                           </Link>
                           <button
@@ -142,9 +175,9 @@ export default function CompanyListClient({ companies, isAdmin, useBrandTheme = 
               )}
             </p>
 
-            {deleteMessage && (
-              <div className="mb-4 p-3 rounded-lg text-sm font-bold bg-[#F5F5F5] border border-border text-center text-[#0D0D0D]">
-                {deleteMessage}
+            {deleteError && (
+              <div className="mb-4 p-3 rounded-lg text-sm font-bold bg-[#D91035]/10 border border-[#D91035]/30 text-center text-[#D91035]">
+                {deleteError}
               </div>
             )}
 

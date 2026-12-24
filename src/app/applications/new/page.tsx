@@ -14,11 +14,22 @@ export default async function NewApplicationPage() {
   const isAdmin = (session.user as any).role === "ADMIN"
   const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
-  let jobs: any[] = []
-  let candidates: any[] = []
+  let jobs: { id: string; title: string }[] = []
+  let candidates: { id: string; firstName: string; lastName: string | null }[] = []
   try {
-    jobs = await prisma.job.findMany({ where: { status: "OPEN" }, orderBy: { title: "asc" } })
-    candidates = await prisma.candidate.findMany({ orderBy: { firstName: "asc" } })
+    const [fetchedJobs, fetchedCandidates] = await Promise.all([
+      prisma.job.findMany({
+        where: { status: "OPEN" },
+        select: { id: true, title: true },
+        orderBy: { title: "asc" },
+      }),
+      prisma.candidate.findMany({
+        select: { id: true, firstName: true, lastName: true },
+        orderBy: { firstName: "asc" },
+      }),
+    ])
+    jobs = fetchedJobs
+    candidates = fetchedCandidates
   } catch (e) {
     console.error(e)
   }

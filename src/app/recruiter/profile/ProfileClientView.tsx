@@ -1,10 +1,12 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
+import { useRouter } from "next/navigation"
 import { Users, CheckCircle, UserPlus, Mail, Phone, MapPin, Calendar, ShieldCheck, TrendingUp, DollarSign, Landmark, FileText, Link as LinkIcon, Settings, Lock, Edit3, X, UploadCloud, File, Download , ShieldAlert, UserCheck } from "lucide-react"
 import PageHeader from "@/components/PageHeader"
 
 export default function ProfileClientView({ recruiter, stats, isRecruiter = false }: { recruiter: any, stats: any, isRecruiter?: boolean }) {
+  const router = useRouter()
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [formData, setFormData] = useState({
     name: recruiter.name || "",
@@ -44,6 +46,31 @@ export default function ProfileClientView({ recruiter, stats, isRecruiter = fals
     }
   }, [isEditModalOpen])
   const [saveMessage, setSaveMessage] = useState("")
+  const [successToast, setSuccessToast] = useState<string | null>(null)
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current)
+      }
+    }
+  }, [])
+
+  const showSuccessToast = (message: string) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current)
+    }
+    setSuccessToast(message)
+    toastTimerRef.current = setTimeout(() => {
+      setSuccessToast(null)
+    }, 3000)
+  }
+
+  const openEditModal = () => {
+    setSaveMessage("")
+    setIsEditModalOpen(true)
+  }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -81,13 +108,12 @@ export default function ProfileClientView({ recruiter, stats, isRecruiter = fals
          if (!resBank.ok) throw new Error("Failed to save bank details")
       }
 
-      setSaveMessage("Profile saved successfully!")
-      setTimeout(() => {
-        setIsEditModalOpen(false)
-        window.location.reload()
-      }, 1000)
-    } catch (err: any) {
-      setSaveMessage(err.message)
+      setIsEditModalOpen(false)
+      showSuccessToast("Profile saved successfully!")
+      router.refresh()
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to save profile"
+      setSaveMessage(message)
     } finally {
       setIsSaving(false)
     }
@@ -150,6 +176,19 @@ export default function ProfileClientView({ recruiter, stats, isRecruiter = fals
 
   return (
     <div className="max-w-7xl mx-auto animate-fade-in space-y-6 pb-12">
+      {successToast && (
+        <div
+          role="status"
+          className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-5 py-3 rounded-xl shadow-lg border text-sm font-semibold animate-fade-in ${
+            isRecruiter
+              ? "bg-[#FFFFFF] text-[#0D0D0D] border-[#0D0D0D]/15 border-l-4 border-l-[#D91035]"
+              : "bg-primary-lighter text-light border-border"
+          }`}
+        >
+          <CheckCircle className={`w-4 h-4 shrink-0 ${isRecruiter ? "text-[#D91035]" : "text-accent"}`} />
+          <span>{successToast}</span>
+        </div>
+      )}
 
       {/* Header Profile Section */}
       <div className="bg-primary-lighter rounded-2xl border border-border p-8 shadow-lg relative overflow-hidden">
@@ -182,7 +221,7 @@ export default function ProfileClientView({ recruiter, stats, isRecruiter = fals
                    {recruiter.status}
                  </span>
                  <button
-                   onClick={() => setIsEditModalOpen(true)}
+                   onClick={openEditModal}
                    className="flex items-center gap-2 bg-primary border border-border text-xs font-bold text-light px-4 py-2 rounded-lg hover:text-accent hover:border-accent transition-colors"
                  >
                    <Edit3 className="w-4 h-4" /> Edit Profile
@@ -476,7 +515,7 @@ export default function ProfileClientView({ recruiter, stats, isRecruiter = fals
                <div className="flex flex-col items-center justify-center py-4 bg-primary/20 rounded-xl border border-border/30">
                  <ShieldAlert className="w-8 h-8 text-muted mb-3 opacity-60" />
                  <p className="text-sm font-medium text-muted mb-2">No bank details have been added yet.</p>
-                 <button type="button" onClick={() => setIsEditModalOpen(true)} className="text-xs font-bold text-accent hover:text-accent-hover transition-colors inline-flex items-center gap-1">
+                 <button type="button" onClick={openEditModal} className="text-xs font-bold text-accent hover:text-accent-hover transition-colors inline-flex items-center gap-1">
                    <Edit3 className="w-3 h-3" /> Add Bank Details
                  </button>
                </div>

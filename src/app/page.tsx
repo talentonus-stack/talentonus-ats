@@ -22,43 +22,39 @@ export default async function DashboardPage() {
     redirect("/recruiter")
   }
 
-  const startOfMonth = new Date()
-  startOfMonth.setDate(1)
-  startOfMonth.setHours(0, 0, 0, 0)
-
   const thirtyDaysAgo = new Date()
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
 
   const [
-    totalJobs,
+    jobStatusGroups,
     totalCandidates,
-    totalApplications,
-    hiredApplications,
-    openPositions,
+    applicationStatusGroups,
     totalRecruiters,
-    activeRecruitersList,
-    interviewsScheduled,
-    totalCompanies,
-    activeCompanies,
-    allApplications,
+    activeRecruitersCount,
+    companyStatusGroups,
     recruitersList,
+    selectedApplicationsByRecruiter,
     recentApplications,
     recentCandidates
   ] = await Promise.all([
-    prisma.job.count(),
-    prisma.candidate.count({ where: { status: "ACTIVE" } }),
-    prisma.application.count({ where: { candidate: { status: "ACTIVE" } } }),
-    prisma.application.count({ where: { status: "JOINED", candidate: { status: "ACTIVE" } } }),
-    prisma.job.count({ where: { status: "OPEN" } }),
-    prisma.user.count({ where: { role: "RECRUITER" } }),
-    prisma.user.findMany({
-      where: { role: "RECRUITER", candidates: { some: { createdAt: { gte: thirtyDaysAgo } } } },
-      select: { id: true }
+    prisma.job.groupBy({
+      by: ["status"],
+      _count: { _all: true },
     }),
-    prisma.application.count({ where: { status: { in: ["L1_SCHEDULED", "L2_SCHEDULED", "FINAL_ROUND_SCHEDULED"] }, candidate: { status: "ACTIVE" } } }),
-    prisma.company.count(),
-    prisma.company.count({ where: { status: "ACTIVE" } }),
-    prisma.application.findMany({ where: { candidate: { status: "ACTIVE" } }, select: { status: true } }),
+    prisma.candidate.count({ where: { status: "ACTIVE" } }),
+    prisma.application.groupBy({
+      by: ["status"],
+      where: { candidate: { status: "ACTIVE" } },
+      _count: { _all: true },
+    }),
+    prisma.user.count({ where: { role: "RECRUITER" } }),
+    prisma.user.count({
+      where: { role: "RECRUITER", candidates: { some: { createdAt: { gte: thirtyDaysAgo } } } },
+    }),
+    prisma.company.groupBy({
+      by: ["status"],
+      _count: { _all: true },
+    }),
     prisma.user.findMany({
       where: { role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } },
       select: {
@@ -66,41 +62,94 @@ export default async function DashboardPage() {
         name: true,
         email: true,
         role: true,
-        candidates: {
-          where: { status: "ACTIVE" },
-          select: { applications: { select: { status: true } } }
-        }
-      }
+        _count: {
+          select: {
+            candidates: {
+              where: { status: "ACTIVE" },
+            },
+          },
+        },
+      },
+    }),
+    prisma.application.findMany({
+      where: {
+        status: { in: ["SELECTED", "JOINED"] },
+        candidate: {
+          status: "ACTIVE",
+          recruiter: { role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } },
+        },
+      },
+      select: {
+        candidate: {
+          select: { recruiterId: true },
+        },
+      },
     }),
     prisma.application.findMany({
       take: 5,
       where: { candidate: { status: "ACTIVE" } },
       orderBy: { updatedAt: 'desc' },
-      include: {
-        candidate: { select: { firstName: true, lastName: true, recruiter: { select: { name: true } } } },
-        job: { select: { title: true } }
-      }
+      select: {
+        id: true,
+        status: true,
+        updatedAt: true,
+        candidate: { select: { firstName: true, lastName: true } },
+        job: { select: { title: true } },
+      },
     }),
     prisma.candidate.findMany({
       take: 5,
       where: { status: "ACTIVE" },
       orderBy: { createdAt: 'desc' },
-      include: {
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        experience: true,
+        createdAt: true,
         recruiter: { select: { name: true } },
         applications: {
-          include: {
+          select: {
             job: {
-              include: {
-                company: true
-              }
-            }
-          }
-        }
-      }
-    })
+              select: {
+                title: true,
+                company: {
+                  select: { name: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    }),
   ])
 
-  const activeRecruitersCount = activeRecruitersList.length
+  let totalJobs = 0
+  let openPositions = 0
+  for (const group of jobStatusGroups) {
+    totalJobs += group._count._all
+    if (group.status === "OPEN") openPositions = group._count._all
+  }
+
+  let totalCompanies = 0
+  let activeCompanies = 0
+  for (const group of companyStatusGroups) {
+    totalCompanies += group._count._all
+    if (group.status === "ACTIVE") activeCompanies = group._count._all
+  }
+
+  const appStatusCounts: Record<string, number> = {}
+  let totalApplications = 0
+  for (const group of applicationStatusGroups) {
+    appStatusCounts[group.status] = group._count._all
+    totalApplications += group._count._all
+  }
+
+  const hiredApplications = appStatusCounts.JOINED ?? 0
+  const interviewsScheduled =
+    (appStatusCounts.L1_SCHEDULED ?? 0) +
+    (appStatusCounts.L2_SCHEDULED ?? 0) +
+    (appStatusCounts.FINAL_ROUND_SCHEDULED ?? 0)
 
   const row1Stats = [
     { name: "Total Companies", value: totalCompanies, icon: Building2 },
@@ -122,19 +171,19 @@ export default async function DashboardPage() {
 
   // Funnel Data Calculations
   const pipeline = {
-    SUBMITTED: allApplications.filter(a => a.status === 'SUBMITTED').length,
-    SCREENING: allApplications.filter(a => a.status === 'SCREENING').length,
-    SHORTLISTED: allApplications.filter(a => a.status === 'SHORTLISTED').length,
-    SUBMITTED_TO_CLIENT: allApplications.filter(a => a.status === 'SUBMITTED_TO_CLIENT').length,
-    L1_SCHEDULED: allApplications.filter(a => a.status === 'L1_SCHEDULED').length,
-    L2_SCHEDULED: allApplications.filter(a => a.status === 'L2_SCHEDULED').length,
-    FINAL_ROUND_SCHEDULED: allApplications.filter(a => a.status === 'FINAL_ROUND_SCHEDULED').length,
-    L1_CLEARED: allApplications.filter(a => a.status === 'L1_CLEARED').length,
-    L2_CLEARED: allApplications.filter(a => a.status === 'L2_CLEARED').length,
-    SELECTED: allApplications.filter(a => a.status === 'SELECTED').length,
-    REJECTED: allApplications.filter(a => a.status === 'REJECTED').length,
-    JOINED: allApplications.filter(a => a.status === 'JOINED').length,
-    BACKED_OUT: allApplications.filter(a => a.status === 'BACKED_OUT').length,
+    SUBMITTED: appStatusCounts.SUBMITTED ?? 0,
+    SCREENING: appStatusCounts.SCREENING ?? 0,
+    SHORTLISTED: appStatusCounts.SHORTLISTED ?? 0,
+    SUBMITTED_TO_CLIENT: appStatusCounts.SUBMITTED_TO_CLIENT ?? 0,
+    L1_SCHEDULED: appStatusCounts.L1_SCHEDULED ?? 0,
+    L2_SCHEDULED: appStatusCounts.L2_SCHEDULED ?? 0,
+    FINAL_ROUND_SCHEDULED: appStatusCounts.FINAL_ROUND_SCHEDULED ?? 0,
+    L1_CLEARED: appStatusCounts.L1_CLEARED ?? 0,
+    L2_CLEARED: appStatusCounts.L2_CLEARED ?? 0,
+    SELECTED: appStatusCounts.SELECTED ?? 0,
+    REJECTED: appStatusCounts.REJECTED ?? 0,
+    JOINED: appStatusCounts.JOINED ?? 0,
+    BACKED_OUT: appStatusCounts.BACKED_OUT ?? 0,
   }
 
   const funnelStages = [
@@ -154,29 +203,21 @@ export default async function DashboardPage() {
   ]
 
   // Recruiter Leaderboard Calculation
-  const recruiterStats = recruitersList.map(recruiter => {
-    let totalApps = 0
-    let selected = 0
-    let joined = 0
-
-    recruiter.candidates.forEach(candidate => {
-      totalApps += candidate.applications.length
-      candidate.applications.forEach(app => {
-        if (app.status === 'SELECTED') selected++
-        if (app.status === 'JOINED') joined++
-      })
-    })
-
-    return {
-      id: recruiter.id,
-      name: recruiter.name || recruiter.email,
-      role: recruiter.role,
-      submitted: recruiter.candidates.length,
-      applications: totalApps,
-      selected: selected + joined,
-      joined
+  const selectedByRecruiter = new Map<string, number>()
+  for (const app of selectedApplicationsByRecruiter) {
+    const recId = app.candidate.recruiterId
+    if (recId) {
+      selectedByRecruiter.set(recId, (selectedByRecruiter.get(recId) ?? 0) + 1)
     }
-  })
+  }
+
+  const recruiterStats = recruitersList.map((recruiter) => ({
+    id: recruiter.id,
+    name: recruiter.name || recruiter.email,
+    role: recruiter.role,
+    submitted: recruiter._count.candidates,
+    selected: selectedByRecruiter.get(recruiter.id) ?? 0,
+  }))
 
   // Sort by highest submitted, limit top 5
   recruiterStats.sort((a, b) => b.submitted - a.submitted)

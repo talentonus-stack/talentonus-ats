@@ -1,7 +1,6 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
-import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
 import RecruiterInterviewsClient from "./RecruiterInterviewsClient"
 
@@ -17,11 +16,23 @@ export default async function RecruiterInterviewsPage() {
   try {
     interviews = await prisma.interview.findMany({
       where: { recruiterId },
-      include: {
-        application: true,
-        candidate: true,
-        job: { include: { company: true } },
-        recruiter: { select: SAFE_USER_SUMMARY_SELECT },
+      select: {
+        id: true,
+        round: true,
+        mode: true,
+        interviewDate: true,
+        status: true,
+        candidate: {
+          select: {
+            firstName: true,
+            lastName: true,
+          },
+        },
+        job: {
+          select: {
+            title: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" }
     })

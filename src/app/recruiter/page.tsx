@@ -20,28 +20,42 @@ export default async function RecruiterDashboardPage() {
 
   const recruiterId = (session.user as any).id
 
-
-  const recruiter = await prisma.user.findUnique({
-    where: { id: recruiterId },
-    select: { id: true }
-  });
-
-  // 1. Fetch raw data to calculate everything efficiently
-  const applications = await prisma.application.findMany({
-    where: { candidate: { recruiterId } },
-    include: {
-      candidate: true,
-      job: {
-        include: { company: true }
+  // 1. Fetch required data concurrently with narrow field projections
+  const [applications, totalOpenJobs, updateRequestsPending] = await Promise.all([
+    prisma.application.findMany({
+      where: { candidate: { recruiterId } },
+      select: {
+        id: true,
+        status: true,
+        jobId: true,
+        candidate: {
+          select: {
+            firstName: true,
+            lastName: true,
+          },
+        },
+        job: {
+          select: {
+            title: true,
+            vacancies: true,
+            company: {
+              select: {
+                name: true,
+                isConfidential: true,
+              },
+            },
+          },
+        },
       },
-      placement: true
-    },
-    orderBy: { updatedAt: 'desc' }
-  })
-
-  const totalOpenJobs = await prisma.job.count({
-    where: { status: 'OPEN' }
-  })
+      orderBy: { updatedAt: 'desc' },
+    }),
+    prisma.job.count({
+      where: { status: 'OPEN' },
+    }),
+    prisma.candidateUpdateRequest.count({
+      where: { recruiterId, status: 'OPEN' },
+    }),
+  ])
 
   // Calculate Performance Metrics
   const totalSubmitted = applications.length
@@ -82,9 +96,6 @@ export default async function RecruiterDashboardPage() {
   const candidateFollowUpsPending = applications.filter(a => ['SCREENING', 'SHORTLISTED', 'SUBMITTED_TO_CLIENT', 'L1_CLEARED', 'L2_CLEARED'].includes(a.status)).length;
   const newApplicationsReceived = applications.filter(a => a.status === 'SUBMITTED').length;
   const offerAcceptancePending = applications.filter(a => a.status === 'SELECTED').length;
-  const updateRequestsPending = await prisma.candidateUpdateRequest.count({
-    where: { recruiterId, status: 'OPEN' }
-  });
 
   // Priority Tasks
   const priorityTasks = applications

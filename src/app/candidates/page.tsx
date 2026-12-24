@@ -85,10 +85,44 @@ export default async function CandidatesPage({
     }
   }
 
+  if (recruiterFilter) {
+    whereClause.recruiterId = recruiterFilter;
+  }
+
   const userRole = (session.user as { role?: string }).role
   const isAdmin = userRole === "ADMIN"
+  const hasAppFilter = Boolean(jobFilter || stageFilter)
+  const take = 25
+  const skipAttempt = (requestedPage - 1) * take
 
-  const [activeJobs, activeRecruiters, associatePartners, latestAppMatches] = await Promise.all([
+  const candidateSelect = {
+    id: true,
+    firstName: true,
+    lastName: true,
+    email: true,
+    phone: true,
+    experience: true,
+    currentSalary: true,
+    expectedSalary: true,
+    noticePeriod: true,
+    recruiter: { select: { name: true } },
+    applications: {
+      select: {
+        id: true,
+        status: true,
+        job: { select: { title: true } },
+      },
+      orderBy: { createdAt: "desc" as const },
+      take: 1,
+    },
+  }
+
+  let candidates: any[] = []
+  let totalCount = 0;
+  let totalPages = 1;
+  let currentPage = requestedPage;
+
+  const [activeJobs, activeRecruiters, associatePartners, latestAppMatches, directCount, directCandidates] = await Promise.all([
     prisma.job.findMany({ where: { status: "OPEN" }, select: { id: true, title: true }, orderBy: { postedDate: 'desc' } }),
     prisma.user.findMany({ where: { status: "ACTIVE", role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     isAdmin
@@ -98,7 +132,7 @@ export default async function CandidatesPage({
           orderBy: { name: "asc" },
         })
       : Promise.resolve([]),
-    jobFilter || stageFilter
+    hasAppFilter
       ? prisma.$queryRaw<{ candidateId: string }[]>`
           WITH RankedApps AS (
             SELECT "candidateId", "jobId", "status",
@@ -115,9 +149,27 @@ export default async function CandidatesPage({
           return null;
         })
       : Promise.resolve(undefined),
+    !hasAppFilter
+      ? prisma.candidate.count({ where: whereClause }).catch((e) => {
+          console.error("Failed to count candidates", e);
+          return 0;
+        })
+      : Promise.resolve(0),
+    !hasAppFilter
+      ? prisma.candidate.findMany({
+          where: whereClause,
+          take,
+          skip: skipAttempt,
+          select: candidateSelect,
+          orderBy: { createdAt: "desc" }
+        }).catch((e) => {
+          console.error("Failed to load candidates", e);
+          return [];
+        })
+      : Promise.resolve([]),
   ]);
 
-  if (jobFilter || stageFilter) {
+  if (hasAppFilter) {
     if (latestAppMatches === null) {
       whereClause.id = { in: ['__ERROR__'] };
     } else if (latestAppMatches) {
@@ -125,10 +177,6 @@ export default async function CandidatesPage({
       // If no candidates matched the CTE filter, pass an impossible ID to ensure count/findMany return 0 correctly
       whereClause.id = { in: candidateIds.length > 0 ? candidateIds : ['__NO_MATCH__'] };
     }
-  }
-
-  if (recruiterFilter) {
-    whereClause.recruiterId = recruiterFilter;
   }
 
   const buildPageUrl = (page: number) => {
@@ -141,49 +189,19 @@ export default async function CandidatesPage({
     return `/candidates?${params.toString()}`;
   };
 
-
-  let candidates: any[] = []
-  let totalCount = 0;
-  let totalPages = 1;
-  let currentPage = requestedPage;
-  const take = 25;
-
   try {
-    // Attempt concurrent fetch for requested page
-    const skipAttempt = (requestedPage - 1) * take;
-
-    const candidateSelect = {
-      id: true,
-      firstName: true,
-      lastName: true,
-      email: true,
-      phone: true,
-      experience: true,
-      currentSalary: true,
-      expectedSalary: true,
-      noticePeriod: true,
-      recruiter: { select: { name: true } },
-      applications: {
-        select: {
-          id: true,
-          status: true,
-          job: { select: { title: true } },
-        },
-        orderBy: { createdAt: "desc" as const },
-        take: 1,
-      },
-    }
-
-    const [fetchedCount, fetchedCandidates] = await Promise.all([
-      prisma.candidate.count({ where: whereClause }),
-      prisma.candidate.findMany({
-        where: whereClause,
-        take,
-        skip: skipAttempt,
-        select: candidateSelect,
-        orderBy: { createdAt: "desc" }
-      })
-    ]);
+    const [fetchedCount, fetchedCandidates] = hasAppFilter
+      ? await Promise.all([
+          prisma.candidate.count({ where: whereClause }),
+          prisma.candidate.findMany({
+            where: whereClause,
+            take,
+            skip: skipAttempt,
+            select: candidateSelect,
+            orderBy: { createdAt: "desc" }
+          })
+        ])
+      : [directCount, directCandidates];
 
     totalCount = fetchedCount;
 

@@ -24,7 +24,7 @@ export default async function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <Providers session={session}>
-          <div className="flex h-screen bg-primary text-light">
+          <div className="flex h-screen bg-[#F5F5F5] text-[#0D0D0D]">
             <LayoutWrapper>{children}</LayoutWrapper>
           </div>
         </Providers>

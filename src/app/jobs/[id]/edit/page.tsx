@@ -13,18 +13,20 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
   }
 
   const { id } = await params;
-  const job = await prisma.job.findUnique({
-    where: { id }
-  })
+  const [job, companies] = await Promise.all([
+    prisma.job.findUnique({
+      where: { id },
+    }),
+    prisma.company.findMany({
+      where: { status: "ACTIVE" },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ])
 
   if (!job) {
     redirect("/jobs")
   }
-
-  const companies = await prisma.company.findMany({
-    where: { status: "ACTIVE" },
-    orderBy: { name: "asc" }
-  })
 
   async function updateJob(formData: FormData) {
     "use server"

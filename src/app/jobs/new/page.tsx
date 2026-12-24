@@ -15,6 +15,12 @@ export default async function NewJobPage() {
 
   const companies = await prisma.company.findMany({
     where: { status: "ACTIVE" },
+    select: {
+      id: true,
+      name: true,
+      workingDays: true,
+      workingHours: true,
+    },
     orderBy: { name: "asc" }
   })
 

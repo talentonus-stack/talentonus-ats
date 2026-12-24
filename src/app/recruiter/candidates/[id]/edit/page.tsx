@@ -18,22 +18,49 @@ export default async function EditCandidatePage({ params }: { params: Promise<{ 
   let jobs: any[] = []
 
   try {
-    candidate = await prisma.candidate.findUnique({
-      where: { id },
-      include: { applications: true }
-    })
-
-    if (!candidate || candidate.recruiterId !== (session.user as any).id) {
-      redirect("/recruiter/candidates")
-    }
-
-    jobs = await prisma.job.findMany({
-      where: { status: "OPEN" },
-      include: { company: true },
-      orderBy: { postedDate: "desc" }
-    })
+    const [fetchedCandidate, fetchedJobs] = await Promise.all([
+      prisma.candidate.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          recruiterId: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          phone: true,
+          currentLocation: true,
+          experience: true,
+          currentSalary: true,
+          expectedSalary: true,
+          noticePeriod: true,
+          skills: true,
+          portfolioUrl: true,
+          remarks: true,
+          applications: {
+            select: {
+              jobId: true,
+            },
+          },
+        },
+      }),
+      prisma.job.findMany({
+        where: { status: "OPEN" },
+        select: {
+          id: true,
+          title: true,
+          location: true,
+        },
+        orderBy: { postedDate: "desc" },
+      }),
+    ])
+    candidate = fetchedCandidate
+    jobs = fetchedJobs
   } catch (error) {
     console.error("Failed to load candidate or jobs for editing", error)
+  }
+
+  if (!candidate || candidate.recruiterId !== (session.user as any).id) {
+    redirect("/recruiter/candidates")
   }
 
   // Pre-select job if an application exists

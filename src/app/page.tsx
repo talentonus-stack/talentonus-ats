@@ -29,7 +29,6 @@ export default async function DashboardPage() {
     jobStatusGroups,
     totalCandidates,
     applicationStatusGroups,
-    totalRecruiters,
     activeRecruitersCount,
     companyStatusGroups,
     recruitersList,
@@ -47,7 +46,6 @@ export default async function DashboardPage() {
       where: { candidate: { status: "ACTIVE" } },
       _count: { _all: true },
     }),
-    prisma.user.count({ where: { role: "RECRUITER" } }),
     prisma.user.count({
       where: { role: "RECRUITER", candidates: { some: { createdAt: { gte: thirtyDaysAgo } } } },
     }),
@@ -123,6 +121,8 @@ export default async function DashboardPage() {
       },
     }),
   ])
+
+  const totalRecruiters = recruitersList.filter((r) => r.role === "RECRUITER").length
 
   let totalJobs = 0
   let openPositions = 0

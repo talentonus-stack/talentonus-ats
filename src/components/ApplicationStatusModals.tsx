@@ -343,7 +343,11 @@ export default function ApplicationStatusModals({
     return (
       <div
         className={scheduleOverlayClass}
-        style={{ backgroundColor: "rgba(245, 245, 245, 0.55)", backdropFilter: "blur(4px)" }}
+        style={{
+          backgroundColor: "rgba(245, 245, 245, 0.75)",
+          backdropFilter: "blur(10px)",
+          WebkitBackdropFilter: "blur(10px)",
+        }}
       >
         <div className={`${cardClass} max-w-lg`}>
           <div className="p-6 border-b border-border shrink-0">

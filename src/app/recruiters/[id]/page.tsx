@@ -19,20 +19,19 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
 
   const { id } = await params;
 
-  const [recruiter, totalCandidates, applicationStatusGroups] = await Promise.all([
+  const [recruiterUser, bankDetails, totalCandidates, applicationStatusGroups] = await Promise.all([
     prisma.user.findUnique({
       where: { id },
+      select: SAFE_USER_PROFILE_SELECT,
+    }),
+    prisma.bankDetails.findUnique({
+      where: { userId: id },
       select: {
-        ...SAFE_USER_PROFILE_SELECT,
-        bankDetails: {
-          select: {
-            accountName: true,
-            bankName: true,
-            accountNumber: true,
-            ifscCode: true,
-            cancelledChequeUrl: true,
-          },
-        },
+        accountName: true,
+        bankName: true,
+        accountNumber: true,
+        ifscCode: true,
+        cancelledChequeUrl: true,
       },
     }),
     prisma.candidate.count({ where: { recruiterId: id } }),
@@ -45,9 +44,11 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
     `,
   ])
 
-  if (!recruiter) {
+  if (!recruiterUser) {
     redirect("/recruiters")
   }
+
+  const recruiter = { ...recruiterUser, bankDetails }
 
   let totalApplications = 0
   let selectedCandidates = 0

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { Lock, ArrowLeftRight, History } from "lucide-react"
 import {
@@ -31,15 +31,15 @@ type AssociatePartnerOption = {
 export default function RecruiterPaymentsClient({
   placements,
   operationsPayouts,
-  unallocatedPlacements = [],
+  unallocatedPlacements,
   eligibleRecruiters = [],
   associatePartners = [],
-  auditLogs = [],
+  auditLogs,
   isAdmin,
   useBrandTheme = false,
 }: {
   placements: any[]
-  operationsPayouts: any[]
+  operationsPayouts?: any[]
   unallocatedPlacements?: any[]
   eligibleRecruiters?: RecruiterOption[]
   associatePartners?: AssociatePartnerOption[]
@@ -52,6 +52,83 @@ export default function RecruiterPaymentsClient({
   const [validationModal, setValidationModal] = useState<any | null>(null)
   const [activeTab, setActiveTab] = useState<"recruiter" | "operations" | "audit">("recruiter")
   const [feedback, setFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null)
+
+  const [operationsPayoutsState, setOperationsPayoutsState] = useState<any[]>(operationsPayouts ?? [])
+  const [unallocatedPlacementsState, setUnallocatedPlacementsState] = useState<any[]>(unallocatedPlacements ?? [])
+  const [auditLogsState, setAuditLogsState] = useState<any[]>(auditLogs ?? [])
+  const [operationsLoaded, setOperationsLoaded] = useState<boolean>(operationsPayouts !== undefined)
+  const [auditLoaded, setAuditLoaded] = useState<boolean>(auditLogs !== undefined)
+  const [loadingTab, setLoadingTab] = useState<"operations" | "audit" | null>(null)
+  const [tabError, setTabError] = useState<string | null>(null)
+  const tabAbortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    return () => {
+      tabAbortRef.current?.abort()
+    }
+  }, [])
+
+  const loadTabData = useCallback(async (tab: "operations" | "audit") => {
+    tabAbortRef.current?.abort()
+    const controller = new AbortController()
+    tabAbortRef.current = controller
+
+    setLoadingTab(tab)
+    setTabError(null)
+
+    try {
+      const res = await fetch(`/api/recruiter-payments/tab-data?tab=${tab}`, {
+        signal: controller.signal,
+        cache: "no-store",
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => null)
+        throw new Error(err?.error || `Failed to load ${tab} data`)
+      }
+      const data = await res.json()
+      if (controller.signal.aborted) return
+
+      if (tab === "operations") {
+        setOperationsPayoutsState(data.operationsPayouts ?? [])
+        setUnallocatedPlacementsState(data.unallocatedPlacements ?? [])
+        setOperationsLoaded(true)
+      } else {
+        setAuditLogsState(data.auditLogs ?? [])
+        setAuditLoaded(true)
+      }
+    } catch (e: unknown) {
+      if (e instanceof DOMException && e.name === "AbortError") {
+        return
+      }
+      if (!controller.signal.aborted) {
+        setTabError(e instanceof Error ? e.message : `Failed to load ${tab} data`)
+      }
+    } finally {
+      if (tabAbortRef.current === controller) {
+        setLoadingTab(null)
+      }
+    }
+  }, [])
+
+  const handleTabChange = (tab: "recruiter" | "operations" | "audit") => {
+    setActiveTab(tab)
+    setTabError(null)
+    if (tab === "operations" && !operationsLoaded) {
+      void loadTabData("operations")
+    } else if (tab === "audit" && isAdmin && !auditLoaded) {
+      void loadTabData("audit")
+    }
+  }
+
+  const refreshSecondaryTabsAfterMutation = () => {
+    setOperationsLoaded(false)
+    setAuditLoaded(false)
+    if (activeTab === "operations") {
+      void loadTabData("operations")
+    } else if (activeTab === "audit" && isAdmin) {
+      void loadTabData("audit")
+    }
+  }
 
   const [recruiterModal, setRecruiterModal] = useState<{ placement: any; selectedRecruiterId: string } | null>(null)
   const [opsModal, setOpsModal] = useState<{
@@ -84,6 +161,7 @@ export default function RecruiterPaymentsClient({
     try {
       await markRecruiterPaid(id)
       showToast("Recruiter payout marked as Paid.", "success")
+      refreshSecondaryTabsAfterMutation()
       router.refresh()
     } catch (e: unknown) {
       showToast(e instanceof Error ? e.message : "Failed to mark as paid", "error")
@@ -108,6 +186,7 @@ export default function RecruiterPaymentsClient({
     try {
       await markOperationsSharePaid(id)
       showToast("Operations Share Payout marked as Paid.", "success")
+      refreshSecondaryTabsAfterMutation()
       router.refresh()
     } catch (e: unknown) {
       showToast(e instanceof Error ? e.message : "Failed to mark as paid", "error")
@@ -136,6 +215,7 @@ export default function RecruiterPaymentsClient({
       await reassignPlacementRecruiter(placement.id, selectedRecruiterId)
       setRecruiterModal(null)
       showToast("Recruiter payout reassigned successfully.", "success")
+      refreshSecondaryTabsAfterMutation()
       router.refresh()
     } catch (e: unknown) {
       showToast(e instanceof Error ? e.message : "Failed to reassign recruiter", "error")
@@ -184,6 +264,7 @@ export default function RecruiterPaymentsClient({
       await reassignOperationsPartner(opsModal.placementId, opsModal.selectedPartnerId || null)
       setOpsModal(null)
       showToast("Associate Partner allocation updated successfully.", "success")
+      refreshSecondaryTabsAfterMutation()
       router.refresh()
     } catch (e: unknown) {
       showToast(e instanceof Error ? e.message : "Failed to update Associate Partner allocation", "error")
@@ -229,7 +310,7 @@ export default function RecruiterPaymentsClient({
 
       <div className="flex flex-wrap gap-3 mb-4">
         <button
-          onClick={() => setActiveTab("recruiter")}
+          onClick={() => handleTabChange("recruiter")}
           className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
             activeTab === "recruiter"
               ? "bg-accent text-primary"
@@ -239,7 +320,7 @@ export default function RecruiterPaymentsClient({
           Recruiter Payouts
         </button>
         <button
-          onClick={() => setActiveTab("operations")}
+          onClick={() => handleTabChange("operations")}
           className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
             activeTab === "operations"
               ? "bg-accent text-primary"
@@ -250,7 +331,7 @@ export default function RecruiterPaymentsClient({
         </button>
         {isAdmin && (
           <button
-            onClick={() => setActiveTab("audit")}
+            onClick={() => handleTabChange("audit")}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
               activeTab === "audit"
                 ? "bg-accent text-primary"
@@ -365,6 +446,25 @@ export default function RecruiterPaymentsClient({
           )}
 
           {activeTab === "operations" && (
+            loadingTab === "operations" ? (
+              <div className="p-8 space-y-3 animate-pulse" aria-busy="true">
+                <div className="h-4 w-48 rounded bg-[#0D0D0D]/10" />
+                <div className="h-10 w-full rounded-lg bg-[#F5F5F5]" />
+                <div className="h-10 w-full rounded-lg bg-[#F5F5F5]" />
+                <div className="h-10 w-full rounded-lg bg-[#F5F5F5]" />
+              </div>
+            ) : tabError && !operationsLoaded ? (
+              <div className="px-6 py-12 text-center space-y-3">
+                <p className="text-sm font-medium text-[#D91035]">{tabError}</p>
+                <button
+                  type="button"
+                  onClick={() => void loadTabData("operations")}
+                  className="px-4 py-2 rounded-lg border border-[#D91035]/30 text-xs font-semibold text-[#D91035] hover:bg-[#D91035]/5 transition-colors"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : (
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-primary-lighter/50">
                 <tr>
@@ -377,7 +477,7 @@ export default function RecruiterPaymentsClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
-                {operationsPayouts.map((op) => (
+                {operationsPayoutsState.map((op) => (
                   <tr key={op.id} className="hover:bg-primary/50 transition-colors">
                     <td className="whitespace-nowrap px-6 py-4 text-sm font-bold text-light">
                       {op.associatePartner?.name || op.associatePartner?.email || "N/A"}
@@ -444,7 +544,7 @@ export default function RecruiterPaymentsClient({
                     </td>
                   </tr>
                 ))}
-                {operationsPayouts.length === 0 && (
+                {operationsPayoutsState.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-sm text-muted text-center">
                       No operations payouts found.
@@ -453,9 +553,29 @@ export default function RecruiterPaymentsClient({
                 )}
               </tbody>
             </table>
+            )
           )}
 
           {isAdmin && activeTab === "audit" && (
+            loadingTab === "audit" ? (
+              <div className="p-8 space-y-3 animate-pulse" aria-busy="true">
+                <div className="h-4 w-48 rounded bg-[#0D0D0D]/10" />
+                <div className="h-10 w-full rounded-lg bg-[#F5F5F5]" />
+                <div className="h-10 w-full rounded-lg bg-[#F5F5F5]" />
+                <div className="h-10 w-full rounded-lg bg-[#F5F5F5]" />
+              </div>
+            ) : tabError && !auditLoaded ? (
+              <div className="px-6 py-12 text-center space-y-3">
+                <p className="text-sm font-medium text-[#D91035]">{tabError}</p>
+                <button
+                  type="button"
+                  onClick={() => void loadTabData("audit")}
+                  className="px-4 py-2 rounded-lg border border-[#D91035]/30 text-xs font-semibold text-[#D91035] hover:bg-[#D91035]/5 transition-colors"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : (
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-primary-lighter/50">
                 <tr>
@@ -468,7 +588,7 @@ export default function RecruiterPaymentsClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
-                {auditLogs.map((log) => {
+                {auditLogsState.map((log) => {
                   const candidateFullName = log.placement?.candidate
                     ? `${log.placement.candidate.firstName} ${log.placement.candidate.lastName || ""}`.trim()
                     : log.placementId
@@ -529,7 +649,7 @@ export default function RecruiterPaymentsClient({
                     </tr>
                   )
                 })}
-                {auditLogs.length === 0 && (
+                {auditLogsState.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-sm text-muted text-center">
                       No allocation changes recorded yet.
@@ -538,12 +658,13 @@ export default function RecruiterPaymentsClient({
                 )}
               </tbody>
             </table>
+            )
           )}
         </div>
       </div>
 
       {/* Admin-only Unallocated Placements section inside Operations tab */}
-      {isAdmin && activeTab === "operations" && unallocatedPlacements.length > 0 && (
+      {isAdmin && activeTab === "operations" && operationsLoaded && unallocatedPlacementsState.length > 0 && (
         <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-primary-lighter shadow-sm">
           <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <div>
@@ -566,7 +687,7 @@ export default function RecruiterPaymentsClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
-                {unallocatedPlacements.map((p) => (
+                {unallocatedPlacementsState.map((p) => (
                   <tr key={p.id} className="hover:bg-primary/50 transition-colors">
                     <td className="whitespace-nowrap px-6 py-3.5">
                       <div className="text-sm font-bold text-light">

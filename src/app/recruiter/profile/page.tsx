@@ -14,20 +14,19 @@ export default async function RecruiterProfilePage() {
 
   const recruiterId = (session.user as any).id
 
-  const [recruiterRow, placements, applicationStatusGroups] = await Promise.all([
+  const [recruiterRow, bankDetails, placements, applicationStatusGroups] = await Promise.all([
     prisma.user.findUnique({
       where: { id: recruiterId },
+      select: SAFE_USER_PROFILE_SELECT,
+    }),
+    prisma.bankDetails.findUnique({
+      where: { userId: recruiterId },
       select: {
-        ...SAFE_USER_PROFILE_SELECT,
-        bankDetails: {
-          select: {
-            accountName: true,
-            accountNumber: true,
-            bankName: true,
-            ifscCode: true,
-            cancelledChequeUrl: true,
-          },
-        },
+        accountName: true,
+        accountNumber: true,
+        bankName: true,
+        ifscCode: true,
+        cancelledChequeUrl: true,
       },
     }),
     prisma.$queryRaw<
@@ -75,7 +74,7 @@ export default async function RecruiterProfilePage() {
     redirect("/recruiter-login")
   }
 
-  const recruiter = recruiterRow
+  const recruiter = { ...recruiterRow, bankDetails }
 
   // Placement Statistics
   const interviewedStatuses = new Set([

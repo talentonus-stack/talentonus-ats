@@ -32,7 +32,6 @@ export default async function RecruiterJobsPage() {
         priority: string
         gender: string
         vacancies: number
-        description: string | null
         jobTiming: string
         postedDate: Date
         companyName: string | null
@@ -54,7 +53,6 @@ export default async function RecruiterJobsPage() {
         j."priority"::text AS "priority",
         j."gender"::text AS "gender",
         j."vacancies",
-        j."description",
         j."jobTiming"::text AS "jobTiming",
         j."postedDate",
         c."name" AS "companyName",
@@ -80,7 +78,6 @@ export default async function RecruiterJobsPage() {
       priority: row.priority,
       gender: row.gender,
       vacancies: row.vacancies,
-      description: row.description,
       jobTiming: row.jobTiming,
       postedDate: new Date(row.postedDate),
       company: row.companyName !== null

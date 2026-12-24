@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Users, Briefcase, UserCheck, LayoutDashboard, LogOut, FileText, UserPlus, Building2, IndianRupee, Wallet, KeyRound, Settings, CalendarDays } from "lucide-react"
 import { signOut, useSession } from "next-auth/react"
 
@@ -47,7 +47,14 @@ const WHATSAPP_SUPPORT_URL = "https://wa.me/918238042567"
 
 export default function Sidebar({ onSupportClick }: { onSupportClick?: () => void }) {
   const pathname = usePathname()
+  const router = useRouter()
   const { data: session } = useSession()
+
+  const handleIntentPrefetch = (href: string) => {
+    if (pathname !== href) {
+      router.prefetch(href)
+    }
+  }
   const role = (session?.user as any)?.role
   const isAdmin = role === "ADMIN"
   const isRecruiter = role === "RECRUITER"
@@ -126,6 +133,8 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
               key={item.name}
               href={item.href}
               prefetch={false}
+              onMouseEnter={() => handleIntentPrefetch(item.href)}
+              onFocus={() => handleIntentPrefetch(item.href)}
               className={`group flex items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${linkStateClass}`}
             >
               <item.icon

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useRef, useEffect } from "react"
 import { createPortal } from "react-dom"
 import Link from "next/link"
 import { MapPin, Briefcase, IndianRupee, X } from "lucide-react"
@@ -21,7 +21,7 @@ type Job = {
   priority: string
   gender: string
   vacancies: number
-  description: string | null
+  description?: string | null
   jobTiming: string
   postedDate: Date | string
   companyId?: string | null
@@ -29,6 +29,71 @@ type Job = {
 
 export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: Job[]; isRecruiter?: boolean }) {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
+  const [jobDescription, setJobDescription] = useState<string | null>(null)
+  const [isLoadingDescription, setIsLoadingDescription] = useState(false)
+  const [descriptionError, setDescriptionError] = useState<string | null>(null)
+  const descAbortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    return () => {
+      descAbortRef.current?.abort()
+    }
+  }, [])
+
+  const closeJobModal = () => {
+    descAbortRef.current?.abort()
+    descAbortRef.current = null
+    setSelectedJob(null)
+    setJobDescription(null)
+    setIsLoadingDescription(false)
+    setDescriptionError(null)
+  }
+
+  const fetchJobDescription = async (jobId: string) => {
+    descAbortRef.current?.abort()
+    const controller = new AbortController()
+    descAbortRef.current = controller
+
+    setIsLoadingDescription(true)
+    setDescriptionError(null)
+
+    try {
+      const res = await fetch(`/api/recruiter/jobs/${jobId}`, {
+        signal: controller.signal,
+        cache: "no-store",
+      })
+      if (!res.ok) {
+        throw new Error("Failed to load job description.")
+      }
+      const data = await res.json()
+      if (!controller.signal.aborted) {
+        setJobDescription(data.description ?? null)
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return
+      }
+      if (!controller.signal.aborted) {
+        setDescriptionError(err instanceof Error ? err.message : "Failed to load job description.")
+      }
+    } finally {
+      if (descAbortRef.current === controller) {
+        setIsLoadingDescription(false)
+      }
+    }
+  }
+
+  const handleOpenJob = (job: Job) => {
+    setSelectedJob(job)
+    if (job.description !== undefined) {
+      setJobDescription(job.description)
+      setIsLoadingDescription(false)
+      setDescriptionError(null)
+      return
+    }
+    setJobDescription(null)
+    void fetchJobDescription(job.id)
+  }
 
   const formatSalary = (salary: string) => {
     if (!salary) return ""
@@ -73,7 +138,7 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
               <div>
                 <div className="flex items-center gap-3 flex-wrap">
                   <button
-                    onClick={() => setSelectedJob(job)}
+                    onClick={() => handleOpenJob(job)}
                     className={`text-lg font-bold hover:underline text-left ${isRecruiter ? "text-[#D91035]" : "text-accent hover:text-accent-hover"}`}
                   >
                     {job.title}
@@ -102,7 +167,7 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
                   {job.priority} PRIORITY
                 </span>
                 <button
-                  onClick={() => setSelectedJob(job)}
+                  onClick={() => handleOpenJob(job)}
                   className={`bg-primary border border-border px-4 py-2 rounded-md font-medium text-sm text-light ${isRecruiter ? "hover:bg-[#FFFFFF] hover:text-[#D91035] hover:border-[#D91035] transition-colors duration-200" : "hover:border-accent hover:text-accent transition-colors"}`}
                 >
                   View
@@ -154,7 +219,7 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
               </span>
               <div className="flex flex-row items-center gap-3 w-full">
                 <button
-                  onClick={() => setSelectedJob(job)}
+                  onClick={() => handleOpenJob(job)}
                   className={`flex-1 text-center bg-primary border border-border px-4 py-2 rounded-md font-medium text-sm text-light ${isRecruiter ? "hover:bg-[#FFFFFF] hover:text-[#D91035] hover:border-[#D91035] transition-colors duration-200" : "hover:border-accent hover:text-accent transition-colors"}`}
                 >
                   View
@@ -211,7 +276,7 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
                 </div>
               </div>
               <button
-                onClick={() => setSelectedJob(null)}
+                onClick={closeJobModal}
                 className={`rounded-full p-2 transition-colors border border-transparent hover:border-border ${isRecruiter ? "text-[#676767] hover:text-[#0D0D0D] bg-[#F5F5F5] hover:bg-[#F5F5F5]" : "text-gray-400 hover:text-white bg-primary/50 hover:bg-primary"}`}
               >
                 <X className="h-5 w-5" />
@@ -272,7 +337,26 @@ export default function JobListingClient({ jobs, isRecruiter = false }: { jobs: 
               <div className="mb-4">
                 <span className={sectionHeadingClass}>Job Description</span>
                 <div className={`bg-primary-lighter rounded-xl p-5 text-sm whitespace-pre-wrap leading-relaxed shadow-sm border border-border/50 ${isRecruiter ? "text-[#0D0D0D]" : "text-white"}`}>
-                  {selectedJob.description || "No description provided."}
+                  {isLoadingDescription ? (
+                    <div className="space-y-2 animate-pulse" aria-busy="true">
+                      <div className="h-3.5 w-3/4 rounded bg-[#0D0D0D]/10" />
+                      <div className="h-3.5 w-full rounded bg-[#0D0D0D]/10" />
+                      <div className="h-3.5 w-5/6 rounded bg-[#0D0D0D]/10" />
+                    </div>
+                  ) : descriptionError ? (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[#D91035] font-medium">{descriptionError}</span>
+                      <button
+                        type="button"
+                        onClick={() => void fetchJobDescription(selectedJob.id)}
+                        className="px-3 py-1 rounded-md border border-[#D91035]/30 text-xs font-semibold text-[#D91035] hover:bg-[#D91035]/5 transition-colors"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  ) : (
+                    jobDescription || "No description provided."
+                  )}
                 </div>
               </div>
             </div>

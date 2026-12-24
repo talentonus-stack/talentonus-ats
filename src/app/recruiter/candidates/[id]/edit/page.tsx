@@ -16,9 +16,10 @@ export default async function EditCandidatePage({ params }: { params: Promise<{ 
 
   let candidate: any = null
   let jobs: any[] = []
+  let jobId = ""
 
   try {
-    const [fetchedCandidate, fetchedJobs] = await Promise.all([
+    const [fetchedCandidate, fetchedApplication, fetchedJobs] = await Promise.all([
       prisma.candidate.findUnique({
         where: { id },
         select: {
@@ -36,12 +37,11 @@ export default async function EditCandidatePage({ params }: { params: Promise<{ 
           skills: true,
           portfolioUrl: true,
           remarks: true,
-          applications: {
-            select: {
-              jobId: true,
-            },
-          },
         },
+      }),
+      prisma.application.findFirst({
+        where: { candidateId: id },
+        select: { jobId: true },
       }),
       prisma.job.findMany({
         where: { status: "OPEN" },
@@ -54,6 +54,7 @@ export default async function EditCandidatePage({ params }: { params: Promise<{ 
       }),
     ])
     candidate = fetchedCandidate
+    jobId = fetchedApplication?.jobId || ""
     jobs = fetchedJobs
   } catch (error) {
     console.error("Failed to load candidate or jobs for editing", error)
@@ -62,9 +63,6 @@ export default async function EditCandidatePage({ params }: { params: Promise<{ 
   if (!candidate || candidate.recruiterId !== (session.user as any).id) {
     redirect("/recruiter/candidates")
   }
-
-  // Pre-select job if an application exists
-  const jobId = candidate?.applications?.[0]?.jobId || ""
 
   return (
     <div className="animate-fade-in max-w-4xl mx-auto">

@@ -20,13 +20,67 @@ export default async function ViewJobPage({ params }: { params: Promise<{ id: st
 
   const { id } = await params
 
-  const job = await prisma.job.findUnique({
-    where: { id },
-    include: { company: true }
-  })
+  const jobRows = await prisma.$queryRaw<
+    {
+      id: string
+      title: string
+      status: string
+      priority: string
+      description: string | null
+      skills: string | null
+      department: string
+      location: string
+      jobTiming: string
+      industry: string | null
+      vacancies: number
+      gender: string
+      salaryRange: string | null
+      experience: string | null
+      education: string | null
+      workingDays: string | null
+      workingHours: string | null
+      postedDate: Date
+      updatedAt: Date
+      companyName: string | null
+    }[]
+  >`
+    SELECT
+      j."id",
+      j."title",
+      j."status"::text AS "status",
+      j."priority"::text AS "priority",
+      j."description",
+      j."skills",
+      j."department",
+      j."location",
+      j."jobTiming"::text AS "jobTiming",
+      j."industry",
+      j."vacancies",
+      j."gender"::text AS "gender",
+      j."salaryRange",
+      j."experience",
+      j."education",
+      j."workingDays",
+      j."workingHours",
+      j."postedDate",
+      j."updatedAt",
+      c."name" AS "companyName"
+    FROM "Job" j
+    LEFT JOIN "Company" c ON c."id" = j."companyId"
+    WHERE j."id" = ${id}
+    LIMIT 1
+  `
 
-  if (!job) {
+  const jobRow = jobRows[0]
+  if (!jobRow) {
     redirect("/jobs")
+  }
+
+  const job = {
+    ...jobRow,
+    postedDate: new Date(jobRow.postedDate),
+    updatedAt: new Date(jobRow.updatedAt),
+    company: jobRow.companyName !== null ? { name: jobRow.companyName } : null,
   }
 
   const getStatusColor = (status: string) => {

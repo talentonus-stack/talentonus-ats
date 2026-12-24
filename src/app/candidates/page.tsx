@@ -1,4 +1,4 @@
-import React from "react"
+import React, { Suspense, cache } from "react"
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
@@ -14,44 +14,95 @@ import { canEditApplicationStatus } from "@/lib/applicationStatus"
 
 export const dynamic = "force-dynamic"
 
-export default async function CandidatesPage({
-  searchParams,
+const formatSalary = (salary: string | null) => {
+  if (!salary) return "N/A"
+  if (salary.includes("₹")) return salary
+  const cleaned = salary.replace(/\$/g, "")
+  const num = parseFloat(cleaned.replace(/,/g, ""))
+  if (!isNaN(num)) {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumSignificantDigits: 21,
+    }).format(num)
+  }
+  return `₹${cleaned}`
+}
+
+const getActiveCandidateUsers = cache(async () => {
+  return prisma.user.findMany({
+    where: { status: "ACTIVE", role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } },
+    select: { id: true, name: true, email: true, role: true },
+    orderBy: { name: "asc" },
+  })
+})
+
+async function CandidateFiltersSection() {
+  const [activeJobs, activeUsers] = await Promise.all([
+    prisma.job.findMany({
+      where: { status: "OPEN" },
+      select: { id: true, title: true },
+      orderBy: { postedDate: "desc" },
+    }),
+    getActiveCandidateUsers(),
+  ])
+
+  const activeRecruiters = activeUsers.map((u) => ({ id: u.id, name: u.name }))
+  return <CandidateFilters jobs={activeJobs} recruiters={activeRecruiters} />
+}
+
+function CandidateFiltersSkeleton() {
+  return (
+    <div className="h-[104px] bg-primary-lighter rounded-2xl border border-border p-6 mb-6 shadow-sm animate-pulse" />
+  )
+}
+
+function CandidatesTableSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border bg-primary-lighter shadow-lg p-6 space-y-4 animate-pulse" aria-busy="true">
+      <div className="h-5 w-44 rounded bg-[#0D0D0D]/10" />
+      {Array.from({ length: 6 }).map((_, idx) => (
+        <div key={idx} className="h-12 w-full rounded-lg bg-[#F5F5F5]" />
+      ))}
+    </div>
+  )
+}
+
+type CandidateQueryRow = {
+  id: string
+  firstName: string
+  lastName: string | null
+  email: string
+  phone: string | null
+  experience: string | null
+  currentSalary: string | null
+  expectedSalary: string | null
+  noticePeriod: string | null
+  recruiterName: string | null
+  latestAppId: string | null
+  latestAppStatus: string | null
+  latestAppJobTitle: string | null
+  totalCount: bigint | number
+}
+
+async function CandidatesTableSection({
+  nameFilter,
+  jobFilter,
+  stageFilter,
+  recruiterFilter,
+  requestedPage,
+  userRole,
 }: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+  nameFilter?: string
+  jobFilter?: string
+  stageFilter?: string
+  recruiterFilter?: string
+  requestedPage: number
+  userRole?: string
 }) {
-  const formatSalary = (salary: string | null) => {
-    if (!salary) return "N/A"
-    if (salary.includes("₹")) return salary
-    const cleaned = salary.replace(/\$/g, "")
-    const num = parseFloat(cleaned.replace(/,/g, ""))
-    if (!isNaN(num)) {
-       return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumSignificantDigits: 21 }).format(num)
-    }
-    return `₹${cleaned}`
-  }
-  const session = await getServerSession(authOptions)
-  if (!session) {
-    redirect("/login")
-  }
-  if (!["ADMIN", "ASSOCIATE_PARTNER"].includes((session.user as any).role)) {
-    redirect("/recruiter")
-  }
-
-
-  const resolvedSearchParams = await searchParams;
-  const pageParam = resolvedSearchParams?.page;
-  const nameFilter = typeof resolvedSearchParams?.name === 'string' ? resolvedSearchParams.name : undefined;
-  const jobFilter = typeof resolvedSearchParams?.jobId === 'string' ? resolvedSearchParams.jobId : undefined;
-  const stageFilter = typeof resolvedSearchParams?.stage === 'string' ? resolvedSearchParams.stage : undefined;
-  const recruiterFilter = typeof resolvedSearchParams?.recruiterId === 'string' ? resolvedSearchParams.recruiterId : undefined;
-
-  let requestedPage = 1;
-  if (typeof pageParam === 'string') {
-    const parsed = parseInt(pageParam, 10);
-    if (!isNaN(parsed) && parsed > 0) {
-      requestedPage = parsed;
-    }
-  }
+  const isAdmin = userRole === "ADMIN"
+  const useBrandTheme = isAdmin || userRole === "ASSOCIATE_PARTNER"
+  const canEditStatus = canEditApplicationStatus(userRole)
 
   let nameSql = Prisma.empty
   if (nameFilter && nameFilter.trim()) {
@@ -78,27 +129,8 @@ export default async function CandidatesPage({
     ? Prisma.sql`AND latest_app."status" = ${stageFilter}::"ApplicationStatus"`
     : Prisma.empty
 
-  const userRole = (session.user as { role?: string }).role
-  const isAdmin = userRole === "ADMIN"
   const take = 25
   const skipAttempt = (requestedPage - 1) * take
-
-  type CandidateQueryRow = {
-    id: string
-    firstName: string
-    lastName: string | null
-    email: string
-    phone: string | null
-    experience: string | null
-    currentSalary: string | null
-    expectedSalary: string | null
-    noticePeriod: string | null
-    recruiterName: string | null
-    latestAppId: string | null
-    latestAppStatus: string | null
-    latestAppJobTitle: string | null
-    totalCount: bigint | number
-  }
 
   const fetchCandidatesPage = (limit: number, offset: number) =>
     prisma.$queryRaw<CandidateQueryRow[]>`
@@ -165,30 +197,24 @@ export default async function CandidatesPage({
           : [],
     }))
 
-  const [activeJobs, activeUsers, initialRows] = await Promise.all([
-    prisma.job.findMany({ where: { status: "OPEN" }, select: { id: true, title: true }, orderBy: { postedDate: 'desc' } }),
-    prisma.user.findMany({
-      where: { status: "ACTIVE", role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } },
-      select: { id: true, name: true, email: true, role: true },
-      orderBy: { name: 'asc' },
-    }),
+  const [activeUsers, initialRows] = await Promise.all([
+    isAdmin ? getActiveCandidateUsers() : Promise.resolve([]),
     fetchCandidatesPage(take, skipAttempt).catch((e) => {
-      console.error("Failed to load candidates", e);
-      return [] as CandidateQueryRow[];
+      console.error("Failed to load candidates", e)
+      return [] as CandidateQueryRow[]
     }),
-  ]);
+  ])
 
-  const activeRecruiters = activeUsers.map((u) => ({ id: u.id, name: u.name }))
   const associatePartners = isAdmin
     ? activeUsers
         .filter((u) => u.role === "ASSOCIATE_PARTNER")
         .map((u) => ({ id: u.id, name: u.name, email: u.email }))
     : []
 
-  let candidates: any[] = mapRowsToCandidates(initialRows)
+  let candidates = mapRowsToCandidates(initialRows)
   let totalCount = initialRows.length > 0 ? Number(initialRows[0].totalCount) : 0
-  let totalPages = 1;
-  let currentPage = requestedPage;
+  let totalPages = 1
+  let currentPage = requestedPage
 
   if (initialRows.length === 0 && requestedPage > 1) {
     try {
@@ -222,39 +248,21 @@ export default async function CandidatesPage({
       console.error("Failed to load fallback candidates page", e)
     }
   } else if (totalCount > 0) {
-    totalPages = Math.ceil(totalCount / take);
+    totalPages = Math.ceil(totalCount / take)
   }
 
   const buildPageUrl = (page: number) => {
-    const params = new URLSearchParams();
-    if (nameFilter) params.set("name", nameFilter);
-    if (jobFilter) params.set("jobId", jobFilter);
-    if (stageFilter) params.set("stage", stageFilter);
-    if (recruiterFilter) params.set("recruiterId", recruiterFilter);
-    params.set("page", page.toString());
-    return `/candidates?${params.toString()}`;
-  };
-
-  const useBrandTheme = isAdmin || userRole === "ASSOCIATE_PARTNER"
-  const canEditStatus = canEditApplicationStatus(userRole)
+    const params = new URLSearchParams()
+    if (nameFilter) params.set("name", nameFilter)
+    if (jobFilter) params.set("jobId", jobFilter)
+    if (stageFilter) params.set("stage", stageFilter)
+    if (recruiterFilter) params.set("recruiterId", recruiterFilter)
+    params.set("page", page.toString())
+    return `/candidates?${params.toString()}`
+  }
 
   return (
-    <div className="animate-fade-in max-w-7xl mx-auto">
-      <PageHeader
-        title="Candidates"
-        description="A comprehensive list of all candidates across the system."
-        icon={Users}
-        action={
-          <Link
-            href="/candidates/new"
-            className={`inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors ${useBrandTheme ? '' : 'shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]'}`}
-          >
-            Add candidate
-          </Link>
-        }
-      />
-
-      <CandidateFilters jobs={activeJobs} recruiters={activeRecruiters} />
+    <>
       <div className="overflow-hidden rounded-2xl border border-border bg-primary-lighter shadow-lg">
         <div className="overflow-x-auto">
           <table className="w-full table-fixed divide-y divide-border">
@@ -271,25 +279,25 @@ export default async function CandidatesPage({
             </thead>
             <tbody className="divide-y divide-border bg-primary-lighter">
               {candidates.map((candidate) => {
-                const latestApp = candidate.applications[0];
+                const latestApp = candidate.applications[0]
                 return (
                   <tr key={candidate.id} className="hover:bg-primary/50 transition-colors group">
-                    <td className="px-4 py-4 text-sm truncate" title={`${candidate.firstName} ${candidate.lastName || ''}`}>
+                    <td className="px-4 py-4 text-sm truncate" title={`${candidate.firstName} ${candidate.lastName || ""}`}>
                       <Link href={`/candidates/${candidate.id}`} prefetch={false} className="font-semibold text-light group-hover:text-accent transition-colors truncate block">
-                        {candidate.firstName} {candidate.lastName || ''}
+                        {candidate.firstName} {candidate.lastName || ""}
                       </Link>
-                      <div className={`text-xs mt-1 truncate ${useBrandTheme ? 'text-muted' : 'text-gray-500'}`} title={candidate.email}>{candidate.email}</div>
-                      <div className={`text-xs truncate ${useBrandTheme ? 'text-muted' : 'text-gray-500'}`} title={candidate.phone || 'No phone'}>{candidate.phone || 'No phone'}</div>
+                      <div className={`text-xs mt-1 truncate ${useBrandTheme ? "text-muted" : "text-gray-500"}`} title={candidate.email}>{candidate.email}</div>
+                      <div className={`text-xs truncate ${useBrandTheme ? "text-muted" : "text-gray-500"}`} title={candidate.phone || "No phone"}>{candidate.phone || "No phone"}</div>
                     </td>
-                    <td className="px-4 py-4 text-sm font-medium text-light group-hover:text-accent transition-colors truncate" title={candidate.experience || 'N/A'}>
-                      {candidate.experience || 'N/A'}
+                    <td className="px-4 py-4 text-sm font-medium text-light group-hover:text-accent transition-colors truncate" title={candidate.experience || "N/A"}>
+                      {candidate.experience || "N/A"}
                     </td>
                     <td className="px-4 py-4 text-xs text-muted truncate">
                       <div className="truncate" title={`Cur: ${formatSalary(candidate.currentSalary)}`}>Cur: <span className="font-medium text-light">{formatSalary(candidate.currentSalary)}</span></div>
                       <div className="truncate" title={`Exp: ${formatSalary(candidate.expectedSalary)}`}>Exp: <span className="font-medium text-light">{formatSalary(candidate.expectedSalary)}</span></div>
                     </td>
-                    <td className="px-4 py-4 text-sm font-medium text-light group-hover:text-accent transition-colors truncate" title={candidate.noticePeriod || 'N/A'}>
-                      {candidate.noticePeriod || 'N/A'}
+                    <td className="px-4 py-4 text-sm font-medium text-light group-hover:text-accent transition-colors truncate" title={candidate.noticePeriod || "N/A"}>
+                      {candidate.noticePeriod || "N/A"}
                     </td>
                     <td className="px-4 py-4 text-sm font-medium text-light group-hover:text-accent transition-colors">
                       {latestApp ? (
@@ -300,7 +308,7 @@ export default async function CandidatesPage({
                               key={`${latestApp.id}:${latestApp.status}`}
                               applicationId={latestApp.id}
                               initialStatus={latestApp.status}
-                              candidateName={`${candidate.firstName} ${candidate.lastName || ''}`.trim()}
+                              candidateName={`${candidate.firstName} ${candidate.lastName || ""}`.trim()}
                               canEdit={canEditStatus}
                               isAdmin={isAdmin}
                               associatePartners={associatePartners}
@@ -312,8 +320,8 @@ export default async function CandidatesPage({
                         <span className={useBrandTheme ? "text-muted" : "text-gray-400"}>Not applied</span>
                       )}
                     </td>
-                    <td className="px-4 py-4 text-sm text-muted truncate" title={candidate.recruiter ? candidate.recruiter.name : 'System/Admin'}>
-                      {candidate.recruiter ? candidate.recruiter.name : 'System/Admin'}
+                    <td className="px-4 py-4 text-sm text-muted truncate" title={candidate.recruiter?.name || "System/Admin"}>
+                      {candidate.recruiter ? candidate.recruiter.name : "System/Admin"}
                     </td>
                     <td className="px-4 py-4 text-right text-sm font-medium">
                       <CandidateActions candidate={candidate} isAdmin={isAdmin} />
@@ -342,11 +350,11 @@ export default async function CandidatesPage({
             <div>
               <nav className="flex items-center gap-1.5" aria-label="Pagination">
                 <Link
-                  href={currentPage > 1 ? buildPageUrl(currentPage - 1) : '#'}
+                  href={currentPage > 1 ? buildPageUrl(currentPage - 1) : "#"}
                   className={`inline-flex items-center justify-center h-8 px-2.5 text-xs font-medium rounded-md border transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-primary-lighter ${
                     currentPage <= 1
-                      ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${useBrandTheme ? 'text-muted/50' : 'text-gray-600'}`
-                      : `border-border text-muted hover:text-light bg-transparent ${useBrandTheme ? 'hover:border-[#0D0D0D]/30' : 'hover:border-gray-500'}`
+                      ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${useBrandTheme ? "text-muted/50" : "text-gray-600"}`
+                      : `border-border text-muted hover:text-light bg-transparent ${useBrandTheme ? "hover:border-[#0D0D0D]/30" : "hover:border-gray-500"}`
                   }`}
                   aria-disabled={currentPage <= 1}
                   {...(currentPage <= 1 ? { tabIndex: -1 } : {})}
@@ -357,8 +365,8 @@ export default async function CandidatesPage({
                 {Array.from({ length: totalPages }, (_, i) => i + 1)
                   .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2)
                   .map((p, i, arr) => {
-                    const isCurrent = p === currentPage;
-                    const showEllipsisBefore = i > 0 && arr[i - 1] !== p - 1;
+                    const isCurrent = p === currentPage
+                    const showEllipsisBefore = i > 0 && arr[i - 1] !== p - 1
 
                     return (
                       <React.Fragment key={p}>
@@ -371,23 +379,23 @@ export default async function CandidatesPage({
                           href={buildPageUrl(p)}
                           className={`inline-flex items-center justify-center h-8 min-w-[32px] px-2.5 text-xs font-medium rounded-md border transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-primary-lighter ${
                             isCurrent
-                              ? 'border-accent/30 bg-accent/10 text-accent z-10'
-                              : `border-border text-muted hover:text-light bg-transparent ${useBrandTheme ? 'hover:border-[#0D0D0D]/30' : 'hover:border-gray-500'}`
+                              ? "border-accent/30 bg-accent/10 text-accent z-10"
+                              : `border-border text-muted hover:text-light bg-transparent ${useBrandTheme ? "hover:border-[#0D0D0D]/30" : "hover:border-gray-500"}`
                           }`}
-                          aria-current={isCurrent ? 'page' : undefined}
+                          aria-current={isCurrent ? "page" : undefined}
                         >
                           {p}
                         </Link>
                       </React.Fragment>
-                    );
+                    )
                   })}
 
                 <Link
-                  href={currentPage < totalPages ? buildPageUrl(currentPage + 1) : '#'}
+                  href={currentPage < totalPages ? buildPageUrl(currentPage + 1) : "#"}
                   className={`inline-flex items-center justify-center h-8 px-2.5 text-xs font-medium rounded-md border transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-primary-lighter ${
                     currentPage >= totalPages
-                      ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${useBrandTheme ? 'text-muted/50' : 'text-gray-600'}`
-                      : `border-border text-muted hover:text-light bg-transparent ${useBrandTheme ? 'hover:border-[#0D0D0D]/30' : 'hover:border-gray-500'}`
+                      ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${useBrandTheme ? "text-muted/50" : "text-gray-600"}`
+                      : `border-border text-muted hover:text-light bg-transparent ${useBrandTheme ? "hover:border-[#0D0D0D]/30" : "hover:border-gray-500"}`
                   }`}
                   aria-disabled={currentPage >= totalPages}
                   {...(currentPage >= totalPages ? { tabIndex: -1 } : {})}
@@ -401,11 +409,11 @@ export default async function CandidatesPage({
           {/* Mobile pagination */}
           <div className="flex flex-1 justify-between sm:hidden items-center gap-2">
             <Link
-              href={currentPage > 1 ? buildPageUrl(currentPage - 1) : '#'}
+              href={currentPage > 1 ? buildPageUrl(currentPage - 1) : "#"}
               className={`inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-md border transition-colors ${
                 currentPage <= 1
-                  ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${useBrandTheme ? 'text-muted/50' : 'text-gray-600'}`
-                  : `border-border text-muted hover:text-light bg-transparent ${useBrandTheme ? 'hover:border-[#0D0D0D]/30' : 'hover:border-gray-500'}`
+                  ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${useBrandTheme ? "text-muted/50" : "text-gray-600"}`
+                  : `border-border text-muted hover:text-light bg-transparent ${useBrandTheme ? "hover:border-[#0D0D0D]/30" : "hover:border-gray-500"}`
               }`}
               aria-disabled={currentPage <= 1}
               {...(currentPage <= 1 ? { tabIndex: -1 } : {})}
@@ -416,11 +424,11 @@ export default async function CandidatesPage({
               Page <span className="font-medium text-light mx-1">{currentPage}</span> of <span className="font-medium text-light mx-1">{totalPages}</span>
             </div>
             <Link
-              href={currentPage < totalPages ? buildPageUrl(currentPage + 1) : '#'}
+              href={currentPage < totalPages ? buildPageUrl(currentPage + 1) : "#"}
               className={`inline-flex items-center justify-center h-8 px-3 text-xs font-medium rounded-md border transition-colors ${
                 currentPage >= totalPages
-                  ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${useBrandTheme ? 'text-muted/50' : 'text-gray-600'}`
-                  : `border-border text-muted hover:text-light bg-transparent ${useBrandTheme ? 'hover:border-[#0D0D0D]/30' : 'hover:border-gray-500'}`
+                  ? `border-border/50 cursor-not-allowed bg-primary-lighter/50 ${useBrandTheme ? "text-muted/50" : "text-gray-600"}`
+                  : `border-border text-muted hover:text-light bg-transparent ${useBrandTheme ? "hover:border-[#0D0D0D]/30" : "hover:border-gray-500"}`
               }`}
               aria-disabled={currentPage >= totalPages}
               {...(currentPage >= totalPages ? { tabIndex: -1 } : {})}
@@ -430,6 +438,76 @@ export default async function CandidatesPage({
           </div>
         </div>
       )}
+    </>
+  )
+}
+
+export default async function CandidatesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const session = await getServerSession(authOptions)
+  if (!session) {
+    redirect("/login")
+  }
+  const userRole = (session.user as { role?: string }).role
+  if (!userRole || !["ADMIN", "ASSOCIATE_PARTNER"].includes(userRole)) {
+    redirect("/recruiter")
+  }
+
+  const resolvedSearchParams = await searchParams
+  const pageParam = resolvedSearchParams?.page
+  const nameFilter = typeof resolvedSearchParams?.name === "string" ? resolvedSearchParams.name : undefined
+  const jobFilter = typeof resolvedSearchParams?.jobId === "string" ? resolvedSearchParams.jobId : undefined
+  const stageFilter = typeof resolvedSearchParams?.stage === "string" ? resolvedSearchParams.stage : undefined
+  const recruiterFilter =
+    typeof resolvedSearchParams?.recruiterId === "string" ? resolvedSearchParams.recruiterId : undefined
+
+  let requestedPage = 1
+  if (typeof pageParam === "string") {
+    const parsed = parseInt(pageParam, 10)
+    if (!isNaN(parsed) && parsed > 0) {
+      requestedPage = parsed
+    }
+  }
+
+  const isAdmin = userRole === "ADMIN"
+  const useBrandTheme = isAdmin || userRole === "ASSOCIATE_PARTNER"
+
+  return (
+    <div className="animate-fade-in max-w-7xl mx-auto">
+      <PageHeader
+        title="Candidates"
+        description="A comprehensive list of all candidates across the system."
+        icon={Users}
+        action={
+          <Link
+            href="/candidates/new"
+            className={`inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary hover:bg-accent-hover transition-colors ${useBrandTheme ? "" : "shadow-[0_0_15px_rgba(170,255,0,0.2)] hover:shadow-[0_0_20px_rgba(170,255,0,0.4)]"}`}
+          >
+            Add candidate
+          </Link>
+        }
+      />
+
+      <Suspense fallback={<CandidateFiltersSkeleton />}>
+        <CandidateFiltersSection />
+      </Suspense>
+
+      <Suspense
+        key={`${requestedPage}:${nameFilter || ""}:${jobFilter || ""}:${stageFilter || ""}:${recruiterFilter || ""}`}
+        fallback={<CandidatesTableSkeleton />}
+      >
+        <CandidatesTableSection
+          nameFilter={nameFilter}
+          jobFilter={jobFilter}
+          stageFilter={stageFilter}
+          recruiterFilter={recruiterFilter}
+          requestedPage={requestedPage}
+          userRole={userRole}
+        />
+      </Suspense>
     </div>
   )
 }

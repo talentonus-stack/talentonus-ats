@@ -1,12 +1,9 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
-import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import Link from "next/link"
 import { authOptions } from "@/lib/auth"
 import ArchivedCandidatesClient from "./ArchivedCandidatesClient"
-import PageHeader from "@/components/PageHeader"
-import { Users } from "lucide-react"
 
 export const dynamic = "force-dynamic"
 
@@ -21,18 +18,51 @@ export default async function ArchivedCandidatesPage() {
 
   let candidates: any[] = []
   try {
-    candidates = await prisma.candidate.findMany({
-      where: { status: "ARCHIVED" },
-      include: {
-        recruiter: { select: SAFE_USER_SUMMARY_SELECT },
-        applications: {
-          include: { job: true },
-          orderBy: { createdAt: "desc" },
-          take: 1
-        }
-      },
-      orderBy: { createdAt: "desc" }
-    })
+    const rows = await prisma.$queryRaw<
+      {
+        id: string
+        firstName: string
+        lastName: string | null
+        email: string
+        phone: string | null
+        createdAt: Date
+        recruiterName: string | null
+        latestJobTitle: string | null
+      }[]
+    >`
+      SELECT
+        c."id",
+        c."firstName",
+        c."lastName",
+        c."email",
+        c."phone",
+        c."createdAt",
+        u."name" AS "recruiterName",
+        latest_app."jobTitle" AS "latestJobTitle"
+      FROM "Candidate" c
+      LEFT JOIN "User" u ON u."id" = c."recruiterId"
+      LEFT JOIN LATERAL (
+        SELECT j."title" AS "jobTitle"
+        FROM "Application" a
+        INNER JOIN "Job" j ON j."id" = a."jobId"
+        WHERE a."candidateId" = c."id"
+        ORDER BY a."createdAt" DESC
+        LIMIT 1
+      ) latest_app ON TRUE
+      WHERE c."status" = 'ARCHIVED'
+      ORDER BY c."createdAt" DESC
+    `
+
+    candidates = rows.map((row) => ({
+      id: row.id,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      email: row.email,
+      phone: row.phone,
+      createdAt: new Date(row.createdAt),
+      recruiter: row.recruiterName !== null ? { name: row.recruiterName } : null,
+      applications: row.latestJobTitle ? [{ job: { title: row.latestJobTitle } }] : [],
+    }))
   } catch (e) {
     console.error("Failed to load archived candidates", e)
   }

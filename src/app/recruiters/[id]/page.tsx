@@ -19,7 +19,7 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
 
   const { id } = await params;
 
-  const [recruiter, totalCandidates, totalApplications, selectedCandidates, joinedCandidates] = await Promise.all([
+  const [recruiter, totalCandidates, applicationStatusGroups] = await Promise.all([
     prisma.user.findUnique({
       where: { id },
       select: {
@@ -36,13 +36,27 @@ export default async function RecruiterDetailsPage({ params }: { params: Promise
       },
     }),
     prisma.candidate.count({ where: { recruiterId: id } }),
-    prisma.application.count({ where: { candidate: { recruiterId: id } } }),
-    prisma.application.count({ where: { candidate: { recruiterId: id }, status: "SELECTED" } }),
-    prisma.application.count({ where: { candidate: { recruiterId: id }, status: "JOINED" } }),
+    prisma.$queryRaw<{ status: string; count: bigint | number }[]>`
+      SELECT a."status"::text AS "status", COUNT(*) AS "count"
+      FROM "Application" a
+      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+      WHERE c."recruiterId" = ${id}
+      GROUP BY a."status"
+    `,
   ])
 
   if (!recruiter) {
     redirect("/recruiters")
+  }
+
+  let totalApplications = 0
+  let selectedCandidates = 0
+  let joinedCandidates = 0
+  for (const group of applicationStatusGroups) {
+    const count = Number(group.count)
+    totalApplications += count
+    if (group.status === "SELECTED") selectedCandidates = count
+    if (group.status === "JOINED") joinedCandidates = count
   }
 
   const stats = [

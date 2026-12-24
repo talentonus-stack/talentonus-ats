@@ -17,48 +17,127 @@ export default async function RecruiterCandidatesPage() {
 
   let candidates: any[] = []
   try {
-    candidates = await prisma.candidate.findMany({
-      where: { recruiterId, status: "ACTIVE" },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        email: true,
-        phone: true,
-        createdAt: true,
-        currentLocation: true,
-        experience: true,
-        currentSalary: true,
-        expectedSalary: true,
-        noticePeriod: true,
-        skills: true,
-        remarks: true,
-        resumeUrl: true,
-        resumeFileName: true,
-        portfolioUrl: true,
-        applications: {
-          select: {
-            id: true,
-            status: true,
-            statusChangeReason: true,
-            job: { select: { title: true } },
-            placement: { select: { expectedJoiningDate: true } },
-          },
+    const [rawCandidates, rawApplications, rawUpdateRequests] = await Promise.all([
+      prisma.candidate.findMany({
+        where: { recruiterId, status: "ACTIVE" },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          phone: true,
+          createdAt: true,
+          currentLocation: true,
+          experience: true,
+          currentSalary: true,
+          expectedSalary: true,
+          noticePeriod: true,
+          skills: true,
+          remarks: true,
+          resumeUrl: true,
+          resumeFileName: true,
+          portfolioUrl: true,
         },
-        updateRequests: {
-          where: { status: "OPEN" },
-          select: {
-            id: true,
-            requestText: true,
-            priority: true,
-            createdAt: true,
-            requestedBy: { select: { name: true } },
-          },
-          orderBy: { createdAt: "desc" }
-        }
-      },
-      orderBy: { createdAt: "desc" }
-    })
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.$queryRaw<
+        {
+          id: string
+          candidateId: string
+          status: string
+          statusChangeReason: string | null
+          jobTitle: string
+          expectedJoiningDate: Date | null
+        }[]
+      >`
+        SELECT
+          a."id",
+          a."candidateId",
+          a."status"::text AS "status",
+          a."statusChangeReason",
+          j."title" AS "jobTitle",
+          p."expectedJoiningDate"
+        FROM "Application" a
+        INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+        INNER JOIN "Job" j ON j."id" = a."jobId"
+        LEFT JOIN "Placement" p ON p."applicationId" = a."id"
+        WHERE c."recruiterId" = ${recruiterId} AND c."status" = 'ACTIVE'
+      `,
+      prisma.$queryRaw<
+        {
+          id: string
+          candidateId: string
+          requestText: string
+          priority: string
+          createdAt: Date
+          requestedByName: string | null
+        }[]
+      >`
+        SELECT
+          r."id",
+          r."candidateId",
+          r."requestText",
+          r."priority"::text AS "priority",
+          r."createdAt",
+          u."name" AS "requestedByName"
+        FROM "CandidateUpdateRequest" r
+        INNER JOIN "Candidate" c ON c."id" = r."candidateId"
+        LEFT JOIN "User" u ON u."id" = r."requestedById"
+        WHERE c."recruiterId" = ${recruiterId}
+          AND c."status" = 'ACTIVE'
+          AND r."status" = 'OPEN'
+        ORDER BY r."createdAt" DESC
+      `,
+    ])
+
+    type MappedApplication = {
+      id: string
+      status: string
+      statusChangeReason: string | null
+      job: { title: string }
+      placement: { expectedJoiningDate: Date } | null
+    }
+    type MappedUpdateRequest = {
+      id: string
+      requestText: string
+      priority: string
+      createdAt: Date
+      requestedBy: { name: string | null }
+    }
+
+    const appsByCandidate = new Map<string, MappedApplication[]>()
+    for (const app of rawApplications) {
+      const list = appsByCandidate.get(app.candidateId) ?? []
+      list.push({
+        id: app.id,
+        status: app.status,
+        statusChangeReason: app.statusChangeReason,
+        job: { title: app.jobTitle },
+        placement: app.expectedJoiningDate
+          ? { expectedJoiningDate: new Date(app.expectedJoiningDate) }
+          : null,
+      })
+      appsByCandidate.set(app.candidateId, list)
+    }
+
+    const requestsByCandidate = new Map<string, MappedUpdateRequest[]>()
+    for (const req of rawUpdateRequests) {
+      const list = requestsByCandidate.get(req.candidateId) ?? []
+      list.push({
+        id: req.id,
+        requestText: req.requestText,
+        priority: req.priority,
+        createdAt: new Date(req.createdAt),
+        requestedBy: { name: req.requestedByName },
+      })
+      requestsByCandidate.set(req.candidateId, list)
+    }
+
+    candidates = rawCandidates.map((c) => ({
+      ...c,
+      applications: appsByCandidate.get(c.id) ?? [],
+      updateRequests: requestsByCandidate.get(c.id) ?? [],
+    }))
   } catch (e) {
     console.error("Failed to load recruiter candidates", e)
   }

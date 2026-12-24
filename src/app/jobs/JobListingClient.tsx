@@ -20,10 +20,22 @@ export default function JobListingClient({ initialJobs, isAdmin, useBrandTheme =
     setExpandedJobId(prev => prev === jobId ? null : jobId)
   }
 
-  const getJobStats = (applications: any[]) => {
+  const getJobStats = (job: {
+    stats?: {
+      submitted: number
+      screening: number
+      interviews: number
+      selected: number
+      rejected: number
+      joined: number
+    }
+    applications?: { status: string }[]
+  }) => {
+    if (job.stats) return job.stats;
+    const applications = job.applications;
     let submitted = 0, screening = 0, interviews = 0, selected = 0, rejected = 0, joined = 0;
     if (!applications) return { submitted, screening, interviews, selected, rejected, joined };
-    applications.forEach(app => {
+    applications.forEach((app) => {
       if (app.status === 'SUBMITTED') submitted++;
       else if (['SCREENING', 'SHORTLISTED', 'SUBMITTED_TO_CLIENT'].includes(app.status)) screening++;
       else if (['L1_SCHEDULED', 'L1_CLEARED', 'L2_SCHEDULED', 'L2_CLEARED', 'FINAL_ROUND_SCHEDULED'].includes(app.status)) interviews++;
@@ -112,7 +124,7 @@ export default function JobListingClient({ initialJobs, isAdmin, useBrandTheme =
             <tbody className="divide-y divide-border bg-primary-lighter">
               {jobs.map((job) => {
                 const isExpanded = expandedJobId === job.id;
-                const stats = getJobStats(job.applications);
+                const stats = getJobStats(job);
 
                 return (
                   <React.Fragment key={job.id}>

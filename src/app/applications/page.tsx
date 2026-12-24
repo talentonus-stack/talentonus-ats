@@ -28,24 +28,26 @@ export default async function ApplicationsPage() {
   let associatePartners: { id: string; name: string | null; email: string }[] = []
   try {
     const [fetchedApps, fetchedPartners] = await Promise.all([
-      prisma.application.findMany({
-        select: {
-          id: true,
-          status: true,
-          candidate: {
-            select: {
-              firstName: true,
-              lastName: true,
-            },
-          },
-          job: {
-            select: {
-              title: true,
-            },
-          },
-        },
-        orderBy: { updatedAt: "desc" }
-      }),
+      prisma.$queryRaw<
+        {
+          id: string
+          status: string
+          candidateFirstName: string
+          candidateLastName: string | null
+          jobTitle: string
+        }[]
+      >`
+        SELECT
+          a."id",
+          a."status"::text AS "status",
+          c."firstName" AS "candidateFirstName",
+          c."lastName" AS "candidateLastName",
+          j."title" AS "jobTitle"
+        FROM "Application" a
+        INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+        INNER JOIN "Job" j ON j."id" = a."jobId"
+        ORDER BY a."updatedAt" DESC
+      `,
       isAdmin
         ? prisma.user.findMany({
             where: { role: "ASSOCIATE_PARTNER", status: "ACTIVE" },
@@ -54,7 +56,17 @@ export default async function ApplicationsPage() {
           })
         : Promise.resolve([])
     ])
-    applications = fetchedApps
+    applications = fetchedApps.map((row) => ({
+      id: row.id,
+      status: row.status,
+      candidate: {
+        firstName: row.candidateFirstName,
+        lastName: row.candidateLastName,
+      },
+      job: {
+        title: row.jobTitle,
+      },
+    }))
     associatePartners = fetchedPartners
   } catch (e) {
     console.error("Failed to load applications")

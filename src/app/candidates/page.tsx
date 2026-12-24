@@ -2,7 +2,6 @@ import React from "react"
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
-import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import Link from "next/link"
 import { authOptions } from "@/lib/auth"
 import CandidateActions from "./CandidateActions"
@@ -54,129 +53,176 @@ export default async function CandidatesPage({
     }
   }
 
-  // Build where clause
-  const whereClause: Prisma.CandidateWhereInput = {
-    status: "ACTIVE"
-  };
-
-  if (nameFilter) {
-    const parts = nameFilter.trim().split(/\s+/);
+  let nameSql = Prisma.empty
+  if (nameFilter && nameFilter.trim()) {
+    const trimmed = nameFilter.trim()
+    const parts = trimmed.split(/\s+/)
     if (parts.length === 1) {
-      whereClause.OR = [
-        { firstName: { contains: parts[0], mode: 'insensitive' } },
-        { lastName: { contains: parts[0], mode: 'insensitive' } }
-      ];
-    } else if (parts.length > 1) {
-      // Support for full names, e.g. "John Smith"
-      const first = parts[0];
-      const last = parts.slice(1).join(' ');
-
-      whereClause.OR = [
-        {
-          AND: [
-            { firstName: { contains: first, mode: 'insensitive' } },
-            { lastName: { contains: last, mode: 'insensitive' } }
-          ]
-        },
-        // Also just try searching the whole string against both just in case
-        { firstName: { contains: nameFilter.trim(), mode: 'insensitive' } },
-        { lastName: { contains: nameFilter.trim(), mode: 'insensitive' } }
-      ];
+      const pattern = `%${parts[0]}%`
+      nameSql = Prisma.sql`AND (c."firstName" ILIKE ${pattern} OR c."lastName" ILIKE ${pattern})`
+    } else {
+      const firstPattern = `%${parts[0]}%`
+      const lastPattern = `%${parts.slice(1).join(" ")}%`
+      const fullPattern = `%${trimmed}%`
+      nameSql = Prisma.sql`AND ((c."firstName" ILIKE ${firstPattern} AND c."lastName" ILIKE ${lastPattern}) OR c."firstName" ILIKE ${fullPattern} OR c."lastName" ILIKE ${fullPattern})`
     }
   }
 
-  if (recruiterFilter) {
-    whereClause.recruiterId = recruiterFilter;
-  }
+  const recruiterSql = recruiterFilter
+    ? Prisma.sql`AND c."recruiterId" = ${recruiterFilter}`
+    : Prisma.empty
+  const jobSql = jobFilter
+    ? Prisma.sql`AND latest_app."jobId" = ${jobFilter}`
+    : Prisma.empty
+  const stageSql = stageFilter
+    ? Prisma.sql`AND latest_app."status" = ${stageFilter}::"ApplicationStatus"`
+    : Prisma.empty
 
   const userRole = (session.user as { role?: string }).role
   const isAdmin = userRole === "ADMIN"
-  const hasAppFilter = Boolean(jobFilter || stageFilter)
   const take = 25
   const skipAttempt = (requestedPage - 1) * take
 
-  const candidateSelect = {
-    id: true,
-    firstName: true,
-    lastName: true,
-    email: true,
-    phone: true,
-    experience: true,
-    currentSalary: true,
-    expectedSalary: true,
-    noticePeriod: true,
-    recruiter: { select: { name: true } },
-    applications: {
-      select: {
-        id: true,
-        status: true,
-        job: { select: { title: true } },
-      },
-      orderBy: { createdAt: "desc" as const },
-      take: 1,
-    },
+  type CandidateQueryRow = {
+    id: string
+    firstName: string
+    lastName: string | null
+    email: string
+    phone: string | null
+    experience: string | null
+    currentSalary: string | null
+    expectedSalary: string | null
+    noticePeriod: string | null
+    recruiterName: string | null
+    latestAppId: string | null
+    latestAppStatus: string | null
+    latestAppJobTitle: string | null
+    totalCount: bigint | number
   }
 
-  let candidates: any[] = []
-  let totalCount = 0;
+  const fetchCandidatesPage = (limit: number, offset: number) =>
+    prisma.$queryRaw<CandidateQueryRow[]>`
+      SELECT
+        c."id",
+        c."firstName",
+        c."lastName",
+        c."email",
+        c."phone",
+        c."experience",
+        c."currentSalary",
+        c."expectedSalary",
+        c."noticePeriod",
+        u."name" AS "recruiterName",
+        latest_app."id" AS "latestAppId",
+        latest_app."status"::text AS "latestAppStatus",
+        latest_app."jobTitle" AS "latestAppJobTitle",
+        COUNT(*) OVER() AS "totalCount"
+      FROM "Candidate" c
+      LEFT JOIN "User" u ON u."id" = c."recruiterId"
+      LEFT JOIN LATERAL (
+        SELECT
+          a."id",
+          a."jobId",
+          a."status",
+          j."title" AS "jobTitle"
+        FROM "Application" a
+        INNER JOIN "Job" j ON j."id" = a."jobId"
+        WHERE a."candidateId" = c."id"
+        ORDER BY a."createdAt" DESC, a."id" DESC
+        LIMIT 1
+      ) latest_app ON TRUE
+      WHERE c."status" = 'ACTIVE'
+        ${nameSql}
+        ${recruiterSql}
+        ${jobSql}
+        ${stageSql}
+      ORDER BY c."createdAt" DESC
+      LIMIT ${limit}
+      OFFSET ${offset}
+    `
+
+  const mapRowsToCandidates = (rows: CandidateQueryRow[]) =>
+    rows.map((row) => ({
+      id: row.id,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      email: row.email,
+      phone: row.phone,
+      experience: row.experience,
+      currentSalary: row.currentSalary,
+      expectedSalary: row.expectedSalary,
+      noticePeriod: row.noticePeriod,
+      recruiter: row.recruiterName !== null ? { name: row.recruiterName } : null,
+      applications:
+        row.latestAppId && row.latestAppStatus && row.latestAppJobTitle
+          ? [
+              {
+                id: row.latestAppId,
+                status: row.latestAppStatus,
+                job: { title: row.latestAppJobTitle },
+              },
+            ]
+          : [],
+    }))
+
+  const [activeJobs, activeUsers, initialRows] = await Promise.all([
+    prisma.job.findMany({ where: { status: "OPEN" }, select: { id: true, title: true }, orderBy: { postedDate: 'desc' } }),
+    prisma.user.findMany({
+      where: { status: "ACTIVE", role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } },
+      select: { id: true, name: true, email: true, role: true },
+      orderBy: { name: 'asc' },
+    }),
+    fetchCandidatesPage(take, skipAttempt).catch((e) => {
+      console.error("Failed to load candidates", e);
+      return [] as CandidateQueryRow[];
+    }),
+  ]);
+
+  const activeRecruiters = activeUsers.map((u) => ({ id: u.id, name: u.name }))
+  const associatePartners = isAdmin
+    ? activeUsers
+        .filter((u) => u.role === "ASSOCIATE_PARTNER")
+        .map((u) => ({ id: u.id, name: u.name, email: u.email }))
+    : []
+
+  let candidates: any[] = mapRowsToCandidates(initialRows)
+  let totalCount = initialRows.length > 0 ? Number(initialRows[0].totalCount) : 0
   let totalPages = 1;
   let currentPage = requestedPage;
 
-  const [activeJobs, activeRecruiters, associatePartners, latestAppMatches, directCount, directCandidates] = await Promise.all([
-    prisma.job.findMany({ where: { status: "OPEN" }, select: { id: true, title: true }, orderBy: { postedDate: 'desc' } }),
-    prisma.user.findMany({ where: { status: "ACTIVE", role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
-    isAdmin
-      ? prisma.user.findMany({
-          where: { role: "ASSOCIATE_PARTNER", status: "ACTIVE" },
-          select: SAFE_USER_SUMMARY_SELECT,
-          orderBy: { name: "asc" },
-        })
-      : Promise.resolve([]),
-    hasAppFilter
-      ? prisma.$queryRaw<{ candidateId: string }[]>`
-          WITH RankedApps AS (
-            SELECT "candidateId", "jobId", "status",
-                   ROW_NUMBER() OVER(PARTITION BY "candidateId" ORDER BY "createdAt" DESC, "id" DESC) as rn
-            FROM "Application"
-          )
-          SELECT "candidateId"
-          FROM RankedApps
-          WHERE rn = 1
-            ${jobFilter ? Prisma.sql`AND "jobId" = ${jobFilter}` : Prisma.empty}
-            ${stageFilter ? Prisma.sql`AND "status" = ${stageFilter}::"ApplicationStatus"` : Prisma.empty}
-        `.catch((err) => {
-          console.error("Error executing raw query for application filtering:", err);
-          return null;
-        })
-      : Promise.resolve(undefined),
-    !hasAppFilter
-      ? prisma.candidate.count({ where: whereClause }).catch((e) => {
-          console.error("Failed to count candidates", e);
-          return 0;
-        })
-      : Promise.resolve(0),
-    !hasAppFilter
-      ? prisma.candidate.findMany({
-          where: whereClause,
-          take,
-          skip: skipAttempt,
-          select: candidateSelect,
-          orderBy: { createdAt: "desc" }
-        }).catch((e) => {
-          console.error("Failed to load candidates", e);
-          return [];
-        })
-      : Promise.resolve([]),
-  ]);
-
-  if (hasAppFilter) {
-    if (latestAppMatches === null) {
-      whereClause.id = { in: ['__ERROR__'] };
-    } else if (latestAppMatches) {
-      const candidateIds = latestAppMatches.map(m => m.candidateId);
-      // If no candidates matched the CTE filter, pass an impossible ID to ensure count/findMany return 0 correctly
-      whereClause.id = { in: candidateIds.length > 0 ? candidateIds : ['__NO_MATCH__'] };
+  if (initialRows.length === 0 && requestedPage > 1) {
+    try {
+      const countRows = await prisma.$queryRaw<{ totalCount: bigint | number }[]>`
+        SELECT COUNT(*) AS "totalCount"
+        FROM "Candidate" c
+        LEFT JOIN LATERAL (
+          SELECT
+            a."jobId",
+            a."status"
+          FROM "Application" a
+          WHERE a."candidateId" = c."id"
+          ORDER BY a."createdAt" DESC, a."id" DESC
+          LIMIT 1
+        ) latest_app ON TRUE
+        WHERE c."status" = 'ACTIVE'
+          ${nameSql}
+          ${recruiterSql}
+          ${jobSql}
+          ${stageSql}
+      `
+      totalCount = Number(countRows[0]?.totalCount ?? 0)
+      if (totalCount > 0) {
+        totalPages = Math.ceil(totalCount / take)
+        currentPage = totalPages
+        const actualSkip = (currentPage - 1) * take
+        const fallbackRows = await fetchCandidatesPage(take, actualSkip)
+        candidates = mapRowsToCandidates(fallbackRows)
+      }
+    } catch (e) {
+      console.error("Failed to load fallback candidates page", e)
     }
+  } else if (totalCount > 0) {
+    totalPages = Math.ceil(totalCount / take);
   }
 
   const buildPageUrl = (page: number) => {
@@ -188,45 +234,6 @@ export default async function CandidatesPage({
     params.set("page", page.toString());
     return `/candidates?${params.toString()}`;
   };
-
-  try {
-    const [fetchedCount, fetchedCandidates] = hasAppFilter
-      ? await Promise.all([
-          prisma.candidate.count({ where: whereClause }),
-          prisma.candidate.findMany({
-            where: whereClause,
-            take,
-            skip: skipAttempt,
-            select: candidateSelect,
-            orderBy: { createdAt: "desc" }
-          })
-        ])
-      : [directCount, directCandidates];
-
-    totalCount = fetchedCount;
-
-    if (totalCount > 0) {
-      totalPages = Math.ceil(totalCount / take);
-
-      if (requestedPage > totalPages) {
-        // Out of bounds, fetch the actual last page
-        currentPage = totalPages;
-        const actualSkip = (currentPage - 1) * take;
-        candidates = await prisma.candidate.findMany({
-          where: whereClause,
-          take,
-          skip: actualSkip,
-          select: candidateSelect,
-          orderBy: { createdAt: "desc" }
-        });
-      } else {
-        currentPage = requestedPage;
-        candidates = fetchedCandidates;
-      }
-    }
-  } catch (e) {
-    console.error("Failed to load candidates", e);
-  }
 
   const useBrandTheme = isAdmin || userRole === "ASSOCIATE_PARTNER"
   const canEditStatus = canEditApplicationStatus(userRole)

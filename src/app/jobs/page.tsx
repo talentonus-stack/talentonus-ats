@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic"
+import { Prisma } from "@prisma/client"
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
@@ -25,46 +26,78 @@ export default async function JobsPage({
 
   let jobs: any[] = []
 
-  // Build query
-  const whereClause: any = {}
-  if (q) {
-    whereClause.title = { contains: q, mode: "insensitive" }
-  }
-  if (status) {
-    whereClause.status = status
-  }
-  if (priority) {
-    whereClause.priority = priority
-  }
-  if (location) {
-    whereClause.location = { contains: location, mode: "insensitive" }
-  }
+  const titleFilterSql = q ? Prisma.sql`AND j."title" ILIKE ${`%${q}%`}` : Prisma.empty
+  const statusFilterSql = status ? Prisma.sql`AND j."status" = ${status}::"JobStatus"` : Prisma.empty
+  const priorityFilterSql = priority ? Prisma.sql`AND j."priority" = ${priority}::"JobPriority"` : Prisma.empty
+  const locationFilterSql = location ? Prisma.sql`AND j."location" ILIKE ${`%${location}%`}` : Prisma.empty
 
   try {
-    jobs = await prisma.job.findMany({
-      where: whereClause,
-      select: {
-        id: true,
-        title: true,
-        jobReference: true,
-        experience: true,
-        location: true,
-        priority: true,
-        status: true,
-        postedDate: true,
-        company: {
-          select: {
-            name: true
-          }
-        },
-        applications: {
-          select: {
-            status: true
-          }
-        }
+    const rows = await prisma.$queryRaw<
+      {
+        id: string
+        title: string
+        jobReference: string
+        experience: string | null
+        location: string
+        priority: string
+        status: string
+        postedDate: Date
+        companyName: string | null
+        submittedCount: bigint | number
+        screeningCount: bigint | number
+        interviewsCount: bigint | number
+        selectedCount: bigint | number
+        rejectedCount: bigint | number
+        joinedCount: bigint | number
+      }[]
+    >`
+      SELECT
+        j."id",
+        j."title",
+        j."jobReference",
+        j."experience",
+        j."location",
+        j."priority"::text AS "priority",
+        j."status"::text AS "status",
+        j."postedDate",
+        c."name" AS "companyName",
+        COUNT(a."id") FILTER (WHERE a."status" = 'SUBMITTED') AS "submittedCount",
+        COUNT(a."id") FILTER (WHERE a."status" IN ('SCREENING', 'SHORTLISTED', 'SUBMITTED_TO_CLIENT')) AS "screeningCount",
+        COUNT(a."id") FILTER (WHERE a."status" IN ('L1_SCHEDULED', 'L1_CLEARED', 'L2_SCHEDULED', 'L2_CLEARED', 'FINAL_ROUND_SCHEDULED')) AS "interviewsCount",
+        COUNT(a."id") FILTER (WHERE a."status" = 'SELECTED') AS "selectedCount",
+        COUNT(a."id") FILTER (WHERE a."status" = 'REJECTED') AS "rejectedCount",
+        COUNT(a."id") FILTER (WHERE a."status" = 'JOINED') AS "joinedCount"
+      FROM "Job" j
+      LEFT JOIN "Company" c ON c."id" = j."companyId"
+      LEFT JOIN "Application" a ON a."jobId" = j."id"
+      WHERE 1=1
+        ${titleFilterSql}
+        ${statusFilterSql}
+        ${priorityFilterSql}
+        ${locationFilterSql}
+      GROUP BY j."id", c."name"
+      ORDER BY j."postedDate" DESC
+    `
+
+    jobs = rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      jobReference: row.jobReference,
+      experience: row.experience,
+      location: row.location,
+      priority: row.priority,
+      status: row.status,
+      postedDate: new Date(row.postedDate),
+      company: row.companyName ? { name: row.companyName } : null,
+      stats: {
+        submitted: Number(row.submittedCount),
+        screening: Number(row.screeningCount),
+        interviews: Number(row.interviewsCount),
+        selected: Number(row.selectedCount),
+        rejected: Number(row.rejectedCount),
+        joined: Number(row.joinedCount),
       },
-      orderBy: { postedDate: "desc" }
-    })
+    }))
   } catch (e) {
     console.error("Failed to load jobs", e)
   }

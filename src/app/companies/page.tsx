@@ -15,52 +15,45 @@ export default async function CompaniesPage() {
     redirect("/login")
   }
 
-  const companies = await prisma.company.findMany({
-    select: {
-      id: true,
-      name: true,
-      website: true,
-      status: true,
-      industry: true,
-      _count: {
-        select: { jobs: true }
-      },
-      jobs: {
-        select: {
-          _count: {
-            select: { applications: true }
-          },
-          applications: {
-            where: { status: "JOINED" },
-            select: { id: true }
-          }
-        }
-      }
-    },
-    orderBy: { createdAt: "desc" }
-  })
+  const companies = await prisma.$queryRaw<
+    {
+      id: string
+      name: string
+      website: string | null
+      status: string
+      industry: string | null
+      jobsCount: bigint | number
+      totalCandidates: bigint | number
+      hiredCandidates: bigint | number
+    }[]
+  >`
+    SELECT
+      c."id",
+      c."name",
+      c."website",
+      c."status"::text AS "status",
+      c."industry",
+      COUNT(DISTINCT j."id") AS "jobsCount",
+      COUNT(a."id") AS "totalCandidates",
+      COUNT(a."id") FILTER (WHERE a."status" = 'JOINED') AS "hiredCandidates"
+    FROM "Company" c
+    LEFT JOIN "Job" j ON j."companyId" = c."id"
+    LEFT JOIN "Application" a ON a."jobId" = j."id"
+    GROUP BY c."id", c."name", c."website", c."status", c."industry", c."createdAt"
+    ORDER BY c."createdAt" DESC
+  `
 
   // Calculate stats for each company
-  const companyStats = companies.map(company => {
-    let totalCandidates = 0
-    let hiredCandidates = 0
-
-    company.jobs.forEach(job => {
-      totalCandidates += job._count.applications
-      hiredCandidates += job.applications.length
-    })
-
-    return {
-      id: company.id,
-      name: company.name,
-      website: company.website,
-      status: company.status,
-      industry: company.industry,
-      _count: company._count,
-      totalCandidates,
-      hiredCandidates
-    }
-  })
+  const companyStats = companies.map((company) => ({
+    id: company.id,
+    name: company.name,
+    website: company.website,
+    status: company.status,
+    industry: company.industry,
+    _count: { jobs: Number(company.jobsCount) },
+    totalCandidates: Number(company.totalCandidates),
+    hiredCandidates: Number(company.hiredCandidates),
+  }))
 
   const isAdmin = (session.user as any).role === "ADMIN"
   const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"

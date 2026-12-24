@@ -16,35 +16,80 @@ export default async function RecruiterJobsPage() {
   let jobs: any[] = []
 
   try {
-    jobs = await prisma.job.findMany({
-      where: { status: "OPEN" },
-      select: {
-        id: true,
-        jobReference: true,
-        title: true,
-        department: true,
-        location: true,
-        experience: true,
-        skills: true,
-        salaryRange: true,
-        industry: true,
-        workingDays: true,
-        workingHours: true,
-        priority: true,
-        gender: true,
-        vacancies: true,
-        description: true,
-        jobTiming: true,
-        postedDate: true,
-        company: {
-          select: {
-            name: true,
-            isConfidential: true,
-          },
-        },
-      },
-      orderBy: { postedDate: "desc" }
-    })
+    const rows = await prisma.$queryRaw<
+      {
+        id: string
+        jobReference: string
+        title: string
+        department: string
+        location: string
+        experience: string | null
+        skills: string | null
+        salaryRange: string | null
+        industry: string | null
+        workingDays: string | null
+        workingHours: string | null
+        priority: string
+        gender: string
+        vacancies: number
+        description: string | null
+        jobTiming: string
+        postedDate: Date
+        companyName: string | null
+        companyIsConfidential: boolean | null
+      }[]
+    >`
+      SELECT
+        j."id",
+        j."jobReference",
+        j."title",
+        j."department",
+        j."location",
+        j."experience",
+        j."skills",
+        j."salaryRange",
+        j."industry",
+        j."workingDays",
+        j."workingHours",
+        j."priority"::text AS "priority",
+        j."gender"::text AS "gender",
+        j."vacancies",
+        j."description",
+        j."jobTiming"::text AS "jobTiming",
+        j."postedDate",
+        c."name" AS "companyName",
+        c."isConfidential" AS "companyIsConfidential"
+      FROM "Job" j
+      LEFT JOIN "Company" c ON c."id" = j."companyId"
+      WHERE j."status" = 'OPEN'
+      ORDER BY j."postedDate" DESC
+    `
+
+    jobs = rows.map((row) => ({
+      id: row.id,
+      jobReference: row.jobReference,
+      title: row.title,
+      department: row.department,
+      location: row.location,
+      experience: row.experience,
+      skills: row.skills,
+      salaryRange: row.salaryRange,
+      industry: row.industry,
+      workingDays: row.workingDays,
+      workingHours: row.workingHours,
+      priority: row.priority,
+      gender: row.gender,
+      vacancies: row.vacancies,
+      description: row.description,
+      jobTiming: row.jobTiming,
+      postedDate: new Date(row.postedDate),
+      company: row.companyName !== null
+        ? {
+            name: row.companyName,
+            isConfidential: Boolean(row.companyIsConfidential),
+          }
+        : null,
+    }))
   } catch (e) {
     console.error("Failed to load active jobs", e)
   }

@@ -20,35 +20,38 @@ export default async function RecruiterDashboardPage() {
 
   const recruiterId = (session.user as any).id
 
-  // 1. Fetch required data concurrently with narrow field projections
-  const [applications, totalOpenJobs, updateRequestsPending] = await Promise.all([
-    prisma.application.findMany({
-      where: { candidate: { recruiterId } },
-      select: {
-        id: true,
-        status: true,
-        jobId: true,
-        candidate: {
-          select: {
-            firstName: true,
-            lastName: true,
-          },
-        },
-        job: {
-          select: {
-            title: true,
-            vacancies: true,
-            company: {
-              select: {
-                name: true,
-                isConfidential: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: { updatedAt: 'desc' },
-    }),
+  // 1. Fetch required data concurrently in a single flat round-trip wave
+  const [applicationRows, totalOpenJobs, updateRequestsPending] = await Promise.all([
+    prisma.$queryRaw<
+      {
+        id: string
+        status: string
+        jobId: string
+        candidateFirstName: string
+        candidateLastName: string | null
+        jobTitle: string
+        jobVacancies: number
+        companyName: string | null
+        companyIsConfidential: boolean | null
+      }[]
+    >`
+      SELECT
+        a."id",
+        a."status"::text AS "status",
+        a."jobId",
+        c."firstName" AS "candidateFirstName",
+        c."lastName" AS "candidateLastName",
+        j."title" AS "jobTitle",
+        j."vacancies" AS "jobVacancies",
+        comp."name" AS "companyName",
+        comp."isConfidential" AS "companyIsConfidential"
+      FROM "Application" a
+      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+      INNER JOIN "Job" j ON j."id" = a."jobId"
+      LEFT JOIN "Company" comp ON comp."id" = j."companyId"
+      WHERE c."recruiterId" = ${recruiterId}
+      ORDER BY a."updatedAt" DESC
+    `,
     prisma.job.count({
       where: { status: 'OPEN' },
     }),
@@ -56,6 +59,26 @@ export default async function RecruiterDashboardPage() {
       where: { recruiterId, status: 'OPEN' },
     }),
   ])
+
+  const applications = applicationRows.map((row) => ({
+    id: row.id,
+    status: row.status,
+    jobId: row.jobId,
+    candidate: {
+      firstName: row.candidateFirstName,
+      lastName: row.candidateLastName,
+    },
+    job: {
+      title: row.jobTitle,
+      vacancies: row.jobVacancies,
+      company: row.companyName !== null
+        ? {
+            name: row.companyName,
+            isConfidential: Boolean(row.companyIsConfidential),
+          }
+        : null,
+    },
+  }))
 
   // Calculate Performance Metrics
   const totalSubmitted = applications.length

@@ -14,28 +14,48 @@ export default async function RecruiterInterviewsPage() {
 
   let interviews: any[] = []
   try {
-    interviews = await prisma.interview.findMany({
-      where: { recruiterId },
-      select: {
-        id: true,
-        round: true,
-        mode: true,
-        interviewDate: true,
-        status: true,
-        candidate: {
-          select: {
-            firstName: true,
-            lastName: true,
-          },
-        },
-        job: {
-          select: {
-            title: true,
-          },
-        },
+    const rows = await prisma.$queryRaw<
+      {
+        id: string
+        round: string
+        mode: string
+        interviewDate: Date
+        status: string
+        candidateFirstName: string
+        candidateLastName: string | null
+        jobTitle: string
+      }[]
+    >`
+      SELECT
+        i."id",
+        i."round"::text AS "round",
+        i."mode"::text AS "mode",
+        i."interviewDate",
+        i."status"::text AS "status",
+        c."firstName" AS "candidateFirstName",
+        c."lastName" AS "candidateLastName",
+        j."title" AS "jobTitle"
+      FROM "Interview" i
+      INNER JOIN "Candidate" c ON c."id" = i."candidateId"
+      INNER JOIN "Job" j ON j."id" = i."jobId"
+      WHERE i."recruiterId" = ${recruiterId}
+      ORDER BY i."createdAt" DESC
+    `
+
+    interviews = rows.map((row) => ({
+      id: row.id,
+      round: row.round,
+      mode: row.mode,
+      interviewDate: new Date(row.interviewDate),
+      status: row.status,
+      candidate: {
+        firstName: row.candidateFirstName,
+        lastName: row.candidateLastName,
       },
-      orderBy: { createdAt: "desc" }
-    })
+      job: {
+        title: row.jobTitle,
+      },
+    }))
   } catch (e) {
     console.error("Failed to load recruiter interviews", e)
   }

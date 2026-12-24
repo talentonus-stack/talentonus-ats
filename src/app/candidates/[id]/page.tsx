@@ -2,7 +2,6 @@ import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import prisma from "@/lib/prisma"
-import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
 import CandidateUpdateRequestsClient from "./CandidateUpdateRequestsClient"
 import ApplicationStatusBadge from "@/components/ApplicationStatusBadge"
@@ -28,27 +27,117 @@ export default async function CandidateDetailsPage({ params }: { params: Promise
 
   const { id } = await params;
 
-  const candidate = await prisma.candidate.findUnique({
-    where: { id },
-    include: {
-      recruiter: { select: SAFE_USER_SUMMARY_SELECT },
-      applications: {
-        include: { job: true },
-        orderBy: { createdAt: "desc" }
-      },
-      updateRequests: {
-        include: {
-          requestedBy: { select: { name: true } },
-          recruiter: { select: { name: true } },
-          resolvedBy: { select: { name: true } },
-        },
-        orderBy: { createdAt: "desc" }
-      }
-    }
-  })
+  const [candidateRows, applicationRows, updateRequestRows] = await Promise.all([
+    prisma.$queryRaw<
+      {
+        id: string
+        firstName: string
+        lastName: string | null
+        email: string
+        phone: string | null
+        currentLocation: string | null
+        experience: string | null
+        currentSalary: string | null
+        expectedSalary: string | null
+        noticePeriod: string | null
+        skills: string | null
+        remarks: string | null
+        resumeUrl: string | null
+        resumeFileName: string | null
+        portfolioUrl: string | null
+        createdAt: Date
+        recruiterName: string | null
+      }[]
+    >`
+      SELECT
+        c."id",
+        c."firstName",
+        c."lastName",
+        c."email",
+        c."phone",
+        c."currentLocation",
+        c."experience",
+        c."currentSalary",
+        c."expectedSalary",
+        c."noticePeriod",
+        c."skills",
+        c."remarks",
+        c."resumeUrl",
+        c."resumeFileName",
+        c."portfolioUrl",
+        c."createdAt",
+        u."name" AS "recruiterName"
+      FROM "Candidate" c
+      LEFT JOIN "User" u ON u."id" = c."recruiterId"
+      WHERE c."id" = ${id}
+      LIMIT 1
+    `,
+    prisma.$queryRaw<{ status: string; jobTitle: string }[]>`
+      SELECT a."status"::text AS "status", j."title" AS "jobTitle"
+      FROM "Application" a
+      INNER JOIN "Job" j ON j."id" = a."jobId"
+      WHERE a."candidateId" = ${id}
+      ORDER BY a."createdAt" DESC
+    `,
+    prisma.$queryRaw<
+      {
+        id: string
+        requestText: string
+        responseText: string | null
+        status: string
+        priority: string
+        createdAt: Date
+        resolvedAt: Date | null
+        requestedByName: string | null
+        recruiterName: string | null
+        resolvedByName: string | null
+      }[]
+    >`
+      SELECT
+        r."id",
+        r."requestText",
+        r."responseText",
+        r."status"::text AS "status",
+        r."priority"::text AS "priority",
+        r."createdAt",
+        r."resolvedAt",
+        rb."name" AS "requestedByName",
+        rec."name" AS "recruiterName",
+        res."name" AS "resolvedByName"
+      FROM "CandidateUpdateRequest" r
+      LEFT JOIN "User" rb ON rb."id" = r."requestedById"
+      LEFT JOIN "User" rec ON rec."id" = r."recruiterId"
+      LEFT JOIN "User" res ON res."id" = r."resolvedById"
+      WHERE r."candidateId" = ${id}
+      ORDER BY r."createdAt" DESC
+    `,
+  ])
 
-  if (!candidate) {
+  const candidateRow = candidateRows[0]
+  if (!candidateRow) {
     redirect("/candidates")
+  }
+
+  const candidate = {
+    ...candidateRow,
+    createdAt: new Date(candidateRow.createdAt),
+    recruiter: candidateRow.recruiterName !== null ? { name: candidateRow.recruiterName } : null,
+    applications: applicationRows.map((row) => ({
+      status: row.status,
+      job: { title: row.jobTitle },
+    })),
+    updateRequests: updateRequestRows.map((row) => ({
+      id: row.id,
+      requestText: row.requestText,
+      responseText: row.responseText,
+      status: row.status,
+      priority: row.priority,
+      createdAt: new Date(row.createdAt),
+      resolvedAt: row.resolvedAt ? new Date(row.resolvedAt) : null,
+      requestedBy: { name: row.requestedByName },
+      recruiter: { name: row.recruiterName },
+      resolvedBy: row.resolvedByName !== null ? { name: row.resolvedByName } : null,
+    })),
   }
 
   const latestApp = candidate.applications[0];

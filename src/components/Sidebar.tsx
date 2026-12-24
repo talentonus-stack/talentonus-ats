@@ -105,7 +105,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
         </div>
       </div>
 
-      <nav className="flex-1 space-y-2 px-4 py-6 overflow-y-auto relative z-10 custom-scrollbar pb-24">
+      <nav className="flex-1 space-y-2 px-4 py-6 overflow-y-auto relative z-10 sidebar-scrollbar pb-24">
         {navigation.map((item) => {
           const isActive = pathname === item.href || (item.href !== "/" && item.href !== "/recruiter" && pathname?.startsWith(item.href))
           const linkStateClass = isAdmin

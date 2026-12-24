@@ -18,30 +18,35 @@ export default async function RecruiterEarningsPage() {
   const isRecruiter = (session.user as { role?: string }).role === "RECRUITER"
   const useBrandTheme = isRecruiter || isAssociatePartner
 
-  // Fetch Recruiter Payouts and (when Associate Partner) Operations Payouts concurrently
+  // Fetch Recruiter Payouts and (when Associate Partner) Operations Payouts concurrently in 1 wave
   const [recruiterPlacements, opsPayouts] = await Promise.all([
-    prisma.placement.findMany({
-      where: { recruiterId: userId },
-      select: {
-        id: true,
-        recruiterShare: true,
-        recruiterPaymentStatus: true,
-        recruiterPaidDate: true,
-        createdAt: true,
-        candidate: {
-          select: {
-            firstName: true,
-            lastName: true,
-          },
-        },
-        company: {
-          select: {
-            name: true,
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" }
-    }),
+    prisma.$queryRaw<
+      {
+        id: string
+        recruiterShare: number
+        recruiterPaymentStatus: string
+        recruiterPaidDate: Date | null
+        createdAt: Date
+        candidateFirstName: string
+        candidateLastName: string | null
+        companyName: string
+      }[]
+    >`
+      SELECT
+        p."id",
+        p."recruiterShare",
+        p."recruiterPaymentStatus",
+        p."recruiterPaidDate",
+        p."createdAt",
+        c."firstName" AS "candidateFirstName",
+        c."lastName" AS "candidateLastName",
+        comp."name" AS "companyName"
+      FROM "Placement" p
+      INNER JOIN "Candidate" c ON c."id" = p."candidateId"
+      INNER JOIN "Company" comp ON comp."id" = p."companyId"
+      WHERE p."recruiterId" = ${userId}
+      ORDER BY p."createdAt" DESC
+    `,
     isAssociatePartner
       ? prisma.operationsPayout.findMany({
           where: { associatePartnerId: userId },
@@ -62,8 +67,8 @@ export default async function RecruiterEarningsPage() {
   const mappedRecruiterPayouts = recruiterPlacements.map(p => ({
     id: p.id,
     type: "Recruiter Share",
-    candidateName: `${p.candidate.firstName} ${p.candidate.lastName || ''}`.trim(),
-    companyName: p.company.name,
+    candidateName: `${p.candidateFirstName} ${p.candidateLastName || ''}`.trim(),
+    companyName: p.companyName,
     earnings: p.recruiterShare,
     status: p.recruiterPaymentStatus,
     date: p.recruiterPaidDate || p.createdAt

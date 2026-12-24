@@ -1,9 +1,8 @@
 import { getServerSession } from "next-auth/next"
 import { redirect } from "next/navigation"
 import prisma from "@/lib/prisma"
-import { SAFE_USER_SUMMARY_SELECT } from "@/lib/userSelects"
 import { authOptions } from "@/lib/auth"
-import { IndianRupee, FileText } from "lucide-react"
+import { IndianRupee } from "lucide-react"
 import PageHeader from "@/components/PageHeader"
 import { calculateTalentonusRetainedShare } from "@/lib/payoutCalculations"
 
@@ -18,55 +17,102 @@ export default async function PlacementsPage() {
   const isAdmin = (session.user as any).role === "ADMIN"
   const useBrandTheme = isAdmin || (session.user as { role?: string }).role === "ASSOCIATE_PARTNER"
 
-  let placements = await prisma.placement.findMany({
-    select: {
-      id: true,
-      offeredCTC: true,
-      expectedJoiningDate: true,
-      placementValue: true,
-      talentonusShare: true,
-      recruiterShare: true,
-      recruiterPaymentStatus: true,
-      status: true,
-      candidate: {
-        select: {
-          firstName: true,
-          lastName: true,
-        },
-      },
-      company: {
-        select: {
-          name: true,
-        },
-      },
-      job: {
-        select: {
-          title: true,
-        },
-      },
-      recruiter: { select: SAFE_USER_SUMMARY_SELECT },
-      ...(isAdmin
-        ? {
-            operationsPayout: {
-              select: {
-                amount: true,
-                status: true,
-                associatePartner: { select: SAFE_USER_SUMMARY_SELECT },
-              },
-            },
-          }
-        : {}),
-    },
-    orderBy: { createdAt: "desc" }
-  })
+  const placementRows = await prisma.$queryRaw<
+    {
+      id: string
+      offeredCTC: number
+      expectedJoiningDate: Date | null
+      placementValue: number
+      talentonusShare: number
+      recruiterShare: number
+      recruiterPaymentStatus: string
+      status: string
+      candidateFirstName: string
+      candidateLastName: string | null
+      companyName: string
+      jobTitle: string
+      recruiterId: string | null
+      recruiterName: string | null
+      recruiterEmail: string | null
+      opsAmount: number | null
+      opsStatus: string | null
+      opsPartnerId: string | null
+      opsPartnerName: string | null
+      opsPartnerEmail: string | null
+    }[]
+  >`
+    SELECT
+      p."id",
+      p."offeredCTC",
+      p."expectedJoiningDate",
+      p."placementValue",
+      p."talentonusShare",
+      p."recruiterShare",
+      p."recruiterPaymentStatus",
+      p."status"::text AS "status",
+      c."firstName" AS "candidateFirstName",
+      c."lastName" AS "candidateLastName",
+      comp."name" AS "companyName",
+      j."title" AS "jobTitle",
+      r."id" AS "recruiterId",
+      r."name" AS "recruiterName",
+      r."email" AS "recruiterEmail",
+      op."amount" AS "opsAmount",
+      op."status"::text AS "opsStatus",
+      ap."id" AS "opsPartnerId",
+      ap."name" AS "opsPartnerName",
+      ap."email" AS "opsPartnerEmail"
+    FROM "Placement" p
+    INNER JOIN "Candidate" c ON c."id" = p."candidateId"
+    INNER JOIN "Company" comp ON comp."id" = p."companyId"
+    INNER JOIN "Job" j ON j."id" = p."jobId"
+    LEFT JOIN "User" r ON r."id" = p."recruiterId"
+    LEFT JOIN "OperationsPayout" op ON op."placementId" = p."id"
+    LEFT JOIN "User" ap ON ap."id" = op."associatePartnerId"
+    ORDER BY p."createdAt" DESC
+  `
 
-  // Security: Strip internal Talentonus margins if the user is an Associate Partner
-  if (!isAdmin) {
-    placements = placements.map(p => ({
-      ...p,
-      talentonusShare: 0
-    }))
-  }
+  const placements = placementRows.map((row) => ({
+    id: row.id,
+    offeredCTC: row.offeredCTC,
+    expectedJoiningDate: row.expectedJoiningDate ? new Date(row.expectedJoiningDate) : null,
+    placementValue: row.placementValue,
+    // Security: Strip internal Talentonus margins if the user is an Associate Partner
+    talentonusShare: isAdmin ? row.talentonusShare : 0,
+    recruiterShare: row.recruiterShare,
+    recruiterPaymentStatus: row.recruiterPaymentStatus,
+    status: row.status,
+    candidate: {
+      firstName: row.candidateFirstName,
+      lastName: row.candidateLastName,
+    },
+    company: {
+      name: row.companyName,
+    },
+    job: {
+      title: row.jobTitle,
+    },
+    recruiter: row.recruiterId
+      ? {
+          id: row.recruiterId,
+          name: row.recruiterName,
+          email: row.recruiterEmail || "",
+        }
+      : null,
+    ...(isAdmin && row.opsPartnerId
+      ? {
+          operationsPayout: {
+            amount: row.opsAmount ?? 0,
+            status: row.opsStatus,
+            associatePartner: {
+              id: row.opsPartnerId,
+              name: row.opsPartnerName,
+              email: row.opsPartnerEmail || "",
+            },
+          },
+        }
+      : {}),
+  }))
 
   return (
     <div className="animate-fade-in max-w-7xl mx-auto">

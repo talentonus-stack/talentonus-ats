@@ -26,124 +26,201 @@ export default async function DashboardPage() {
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
 
   const [
-    jobStatusGroups,
-    totalCandidates,
+    summaryRows,
     applicationStatusGroups,
-    activeRecruitersCount,
-    companyStatusGroups,
-    recruitersList,
-    selectedApplicationsByRecruiter,
-    recentApplications,
-    recentCandidates
+    recruiterRows,
+    recentApplicationRows,
+    recentCandidateRows,
   ] = await Promise.all([
-    prisma.job.groupBy({
-      by: ["status"],
-      _count: { _all: true },
-    }),
-    prisma.candidate.count({ where: { status: "ACTIVE" } }),
-    prisma.application.groupBy({
-      by: ["status"],
-      where: { candidate: { status: "ACTIVE" } },
-      _count: { _all: true },
-    }),
-    prisma.user.count({
-      where: { role: "RECRUITER", candidates: { some: { createdAt: { gte: thirtyDaysAgo } } } },
-    }),
-    prisma.company.groupBy({
-      by: ["status"],
-      _count: { _all: true },
-    }),
-    prisma.user.findMany({
-      where: { role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        _count: {
-          select: {
-            candidates: {
-              where: { status: "ACTIVE" },
-            },
-          },
-        },
-      },
-    }),
-    prisma.application.findMany({
-      where: {
-        status: { in: ["SELECTED", "JOINED"] },
-        candidate: {
-          status: "ACTIVE",
-          recruiter: { role: { in: ["RECRUITER", "ASSOCIATE_PARTNER"] } },
-        },
-      },
-      select: {
-        candidate: {
-          select: { recruiterId: true },
-        },
-      },
-    }),
-    prisma.application.findMany({
-      take: 5,
-      where: { candidate: { status: "ACTIVE" } },
-      orderBy: { updatedAt: 'desc' },
-      select: {
-        id: true,
-        status: true,
-        updatedAt: true,
-        candidate: { select: { firstName: true, lastName: true } },
-        job: { select: { title: true } },
-      },
-    }),
-    prisma.candidate.findMany({
-      take: 5,
-      where: { status: "ACTIVE" },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        experience: true,
-        createdAt: true,
-        recruiter: { select: { name: true } },
-        applications: {
-          select: {
-            job: {
-              select: {
-                title: true,
-                company: {
-                  select: { name: true },
-                },
-              },
-            },
-          },
-        },
-      },
-    }),
+    prisma.$queryRaw<
+      {
+        totalJobs: bigint | number
+        openPositions: bigint | number
+        totalCompanies: bigint | number
+        activeCompanies: bigint | number
+        totalCandidates: bigint | number
+        activeRecruitersCount: bigint | number
+      }[]
+    >`
+      SELECT
+        (SELECT COUNT(*) FROM "Job") AS "totalJobs",
+        (SELECT COUNT(*) FROM "Job" WHERE "status" = 'OPEN') AS "openPositions",
+        (SELECT COUNT(*) FROM "Company") AS "totalCompanies",
+        (SELECT COUNT(*) FROM "Company" WHERE "status" = 'ACTIVE') AS "activeCompanies",
+        (SELECT COUNT(*) FROM "Candidate" WHERE "status" = 'ACTIVE') AS "totalCandidates",
+        (
+          SELECT COUNT(*)
+          FROM "User" u
+          WHERE u."role" = 'RECRUITER'
+            AND EXISTS (
+              SELECT 1
+              FROM "Candidate" c
+              WHERE c."recruiterId" = u."id"
+                AND c."createdAt" >= ${thirtyDaysAgo}
+            )
+        ) AS "activeRecruitersCount"
+    `,
+    prisma.$queryRaw<{ status: string; count: bigint | number }[]>`
+      SELECT a."status"::text AS "status", COUNT(*) AS "count"
+      FROM "Application" a
+      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+      WHERE c."status" = 'ACTIVE'
+      GROUP BY a."status"
+    `,
+    prisma.$queryRaw<
+      {
+        id: string
+        name: string | null
+        email: string
+        role: string
+        submitted: bigint | number
+        selected: bigint | number
+      }[]
+    >`
+      SELECT
+        u."id",
+        u."name",
+        u."email",
+        u."role"::text AS "role",
+        COALESCE(c_counts."submitted", 0) AS "submitted",
+        COALESCE(a_counts."selected", 0) AS "selected"
+      FROM "User" u
+      LEFT JOIN (
+        SELECT "recruiterId", COUNT(*) AS "submitted"
+        FROM "Candidate"
+        WHERE "status" = 'ACTIVE' AND "recruiterId" IS NOT NULL
+        GROUP BY "recruiterId"
+      ) c_counts ON c_counts."recruiterId" = u."id"
+      LEFT JOIN (
+        SELECT c."recruiterId", COUNT(*) AS "selected"
+        FROM "Application" a
+        INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+        WHERE c."status" = 'ACTIVE'
+          AND c."recruiterId" IS NOT NULL
+          AND a."status" IN ('SELECTED', 'JOINED')
+        GROUP BY c."recruiterId"
+      ) a_counts ON a_counts."recruiterId" = u."id"
+      WHERE u."role" IN ('RECRUITER', 'ASSOCIATE_PARTNER')
+    `,
+    prisma.$queryRaw<
+      {
+        id: string
+        status: string
+        updatedAt: Date
+        candidateFirstName: string
+        candidateLastName: string | null
+        jobTitle: string
+      }[]
+    >`
+      SELECT
+        a."id",
+        a."status"::text AS "status",
+        a."updatedAt",
+        c."firstName" AS "candidateFirstName",
+        c."lastName" AS "candidateLastName",
+        j."title" AS "jobTitle"
+      FROM "Application" a
+      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+      INNER JOIN "Job" j ON j."id" = a."jobId"
+      WHERE c."status" = 'ACTIVE'
+      ORDER BY a."updatedAt" DESC
+      LIMIT 5
+    `,
+    prisma.$queryRaw<
+      {
+        id: string
+        firstName: string
+        lastName: string | null
+        experience: string | null
+        createdAt: Date
+        recruiterName: string | null
+        jobTitle: string | null
+        companyName: string | null
+      }[]
+    >`
+      SELECT
+        c."id",
+        c."firstName",
+        c."lastName",
+        c."experience",
+        c."createdAt",
+        u."name" AS "recruiterName",
+        first_app."jobTitle" AS "jobTitle",
+        first_app."companyName" AS "companyName"
+      FROM "Candidate" c
+      LEFT JOIN "User" u ON u."id" = c."recruiterId"
+      LEFT JOIN LATERAL (
+        SELECT
+          j."title" AS "jobTitle",
+          comp."name" AS "companyName"
+        FROM "Application" a
+        INNER JOIN "Job" j ON j."id" = a."jobId"
+        LEFT JOIN "Company" comp ON comp."id" = j."companyId"
+        WHERE a."candidateId" = c."id"
+        LIMIT 1
+      ) first_app ON TRUE
+      WHERE c."status" = 'ACTIVE'
+      ORDER BY c."createdAt" DESC
+      LIMIT 5
+    `,
   ])
 
-  const totalRecruiters = recruitersList.filter((r) => r.role === "RECRUITER").length
-
-  let totalJobs = 0
-  let openPositions = 0
-  for (const group of jobStatusGroups) {
-    totalJobs += group._count._all
-    if (group.status === "OPEN") openPositions = group._count._all
+  const summary = summaryRows[0] ?? {
+    totalJobs: 0,
+    openPositions: 0,
+    totalCompanies: 0,
+    activeCompanies: 0,
+    totalCandidates: 0,
+    activeRecruitersCount: 0,
   }
 
-  let totalCompanies = 0
-  let activeCompanies = 0
-  for (const group of companyStatusGroups) {
-    totalCompanies += group._count._all
-    if (group.status === "ACTIVE") activeCompanies = group._count._all
-  }
+  const totalJobs = Number(summary.totalJobs)
+  const openPositions = Number(summary.openPositions)
+  const totalCompanies = Number(summary.totalCompanies)
+  const activeCompanies = Number(summary.activeCompanies)
+  const totalCandidates = Number(summary.totalCandidates)
+  const activeRecruitersCount = Number(summary.activeRecruitersCount)
+  const totalRecruiters = recruiterRows.filter((r) => r.role === "RECRUITER").length
 
   const appStatusCounts: Record<string, number> = {}
   let totalApplications = 0
   for (const group of applicationStatusGroups) {
-    appStatusCounts[group.status] = group._count._all
-    totalApplications += group._count._all
+    const count = Number(group.count)
+    appStatusCounts[group.status] = count
+    totalApplications += count
   }
+
+  const recentApplications = recentApplicationRows.map((row) => ({
+    id: row.id,
+    status: row.status,
+    updatedAt: new Date(row.updatedAt),
+    candidate: {
+      firstName: row.candidateFirstName,
+      lastName: row.candidateLastName,
+    },
+    job: {
+      title: row.jobTitle,
+    },
+  }))
+
+  const recentCandidates = recentCandidateRows.map((row) => ({
+    id: row.id,
+    firstName: row.firstName,
+    lastName: row.lastName,
+    experience: row.experience,
+    createdAt: new Date(row.createdAt),
+    recruiter: row.recruiterName !== null ? { name: row.recruiterName } : null,
+    applications: row.jobTitle
+      ? [
+          {
+            job: {
+              title: row.jobTitle,
+              company: row.companyName ? { name: row.companyName } : null,
+            },
+          },
+        ]
+      : [],
+  }))
 
   const hiredApplications = appStatusCounts.JOINED ?? 0
   const interviewsScheduled =
@@ -203,20 +280,12 @@ export default async function DashboardPage() {
   ]
 
   // Recruiter Leaderboard Calculation
-  const selectedByRecruiter = new Map<string, number>()
-  for (const app of selectedApplicationsByRecruiter) {
-    const recId = app.candidate.recruiterId
-    if (recId) {
-      selectedByRecruiter.set(recId, (selectedByRecruiter.get(recId) ?? 0) + 1)
-    }
-  }
-
-  const recruiterStats = recruitersList.map((recruiter) => ({
+  const recruiterStats = recruiterRows.map((recruiter) => ({
     id: recruiter.id,
     name: recruiter.name || recruiter.email,
     role: recruiter.role,
-    submitted: recruiter._count.candidates,
-    selected: selectedByRecruiter.get(recruiter.id) ?? 0,
+    submitted: Number(recruiter.submitted),
+    selected: Number(recruiter.selected),
   }))
 
   // Sort by highest submitted, limit top 5

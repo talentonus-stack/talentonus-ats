@@ -21,66 +21,115 @@ export default async function CompanyDashboardPage({ params }: { params: Promise
 
   const { id } = await params
 
-  const company = await prisma.company.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      name: true,
-      isConfidential: true,
-      status: true,
-      industry: true,
-      website: true,
-      contactPerson: true,
-      email: true,
-      phone: true,
-      location: true,
-      totalEmployees: true,
-      workingDays: true,
-      workingHours: true,
-      clientSince: true,
-      notes: true,
-      recruitmentFeePercentage: true,
-      paymentTermsDays: true,
-      replacementPeriodDays: true,
-      gstApplicable: true,
-      clientAgreementSigned: true,
-      agreementExpiryDate: true,
-      commercialRemarks: true,
-      round1Name: true,
-      round1Desc: true,
-      round2Name: true,
-      round2Desc: true,
-      round3Name: true,
-      round3Desc: true,
-      finalRoundName: true,
-      finalRoundDesc: true,
-      jobs: {
-        select: {
-          id: true,
-          title: true,
-          location: true,
-          status: true,
-          applications: {
-            select: {
-              status: true,
-              updatedAt: true,
-              candidate: {
-                select: {
-                  firstName: true,
-                  lastName: true,
-                  recruiterId: true,
-                  recruiter: { select: { name: true } },
-                },
-              },
-            },
-          },
-        },
-        orderBy: { postedDate: "desc" }
-      }
-    }
-  })
+  const [companyRow, jobs, applicationRows] = await Promise.all([
+    prisma.company.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        isConfidential: true,
+        status: true,
+        industry: true,
+        website: true,
+        contactPerson: true,
+        email: true,
+        phone: true,
+        location: true,
+        totalEmployees: true,
+        workingDays: true,
+        workingHours: true,
+        clientSince: true,
+        notes: true,
+        recruitmentFeePercentage: true,
+        paymentTermsDays: true,
+        replacementPeriodDays: true,
+        gstApplicable: true,
+        clientAgreementSigned: true,
+        agreementExpiryDate: true,
+        commercialRemarks: true,
+        round1Name: true,
+        round1Desc: true,
+        round2Name: true,
+        round2Desc: true,
+        round3Name: true,
+        round3Desc: true,
+        finalRoundName: true,
+        finalRoundDesc: true,
+      },
+    }),
+    prisma.job.findMany({
+      where: { companyId: id },
+      select: {
+        id: true,
+        title: true,
+        location: true,
+        status: true,
+      },
+      orderBy: { postedDate: "desc" },
+    }),
+    prisma.$queryRaw<
+      {
+        jobId: string
+        status: string
+        updatedAt: Date
+        candidateFirstName: string
+        candidateLastName: string | null
+        recruiterId: string | null
+        recruiterName: string | null
+      }[]
+    >`
+      SELECT
+        a."jobId",
+        a."status"::text AS "status",
+        a."updatedAt",
+        c."firstName" AS "candidateFirstName",
+        c."lastName" AS "candidateLastName",
+        c."recruiterId",
+        u."name" AS "recruiterName"
+      FROM "Application" a
+      INNER JOIN "Job" j ON j."id" = a."jobId"
+      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+      LEFT JOIN "User" u ON u."id" = c."recruiterId"
+      WHERE j."companyId" = ${id}
+    `,
+  ])
 
-  if (!company) notFound()
+  if (!companyRow) notFound()
+
+  type CompanyApplicationItem = {
+    status: string
+    updatedAt: Date
+    candidate: {
+      firstName: string
+      lastName: string | null
+      recruiterId: string | null
+      recruiter: { name: string | null } | null
+    }
+  }
+
+  const appsByJob = new Map<string, CompanyApplicationItem[]>()
+  for (const row of applicationRows) {
+    const list = appsByJob.get(row.jobId) ?? []
+    list.push({
+      status: row.status,
+      updatedAt: new Date(row.updatedAt),
+      candidate: {
+        firstName: row.candidateFirstName,
+        lastName: row.candidateLastName,
+        recruiterId: row.recruiterId,
+        recruiter: row.recruiterName !== null ? { name: row.recruiterName } : null,
+      },
+    })
+    appsByJob.set(row.jobId, list)
+  }
+
+  const company = {
+    ...companyRow,
+    jobs: jobs.map((job) => ({
+      ...job,
+      applications: appsByJob.get(job.id) ?? [],
+    })),
+  }
 
   // Recent Candidate Activity logic
   const recentActivity = company.jobs.flatMap(j => j.applications.map(app => ({ ...app, job: j }))).sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 5)

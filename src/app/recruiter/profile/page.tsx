@@ -14,41 +14,11 @@ export default async function RecruiterProfilePage() {
 
   const recruiterId = (session.user as any).id
 
-  const [recruiter, applicationStatusGroups] = await Promise.all([
+  const [recruiterRow, placements, applicationStatusGroups] = await Promise.all([
     prisma.user.findUnique({
       where: { id: recruiterId },
       select: {
         ...SAFE_USER_PROFILE_SELECT,
-        placements: {
-          select: {
-            id: true,
-            recruiterShare: true,
-            recruiterPaymentStatus: true,
-            createdAt: true,
-            candidate: {
-              select: {
-                firstName: true,
-                lastName: true,
-              },
-            },
-            company: {
-              select: {
-                name: true,
-                isConfidential: true,
-              },
-            },
-            job: {
-              select: {
-                title: true,
-              },
-            },
-            application: {
-              select: {
-                status: true,
-              },
-            },
-          },
-        },
         bankDetails: {
           select: {
             accountName: true,
@@ -60,20 +30,52 @@ export default async function RecruiterProfilePage() {
         },
       },
     }),
-    prisma.application.groupBy({
-      by: ["status"],
-      where: {
-        candidate: {
-          recruiterId: recruiterId,
-        },
-      },
-      _count: { _all: true },
-    }),
+    prisma.$queryRaw<
+      {
+        id: string
+        recruiterShare: number
+        recruiterPaymentStatus: string
+        createdAt: Date
+        candidateFirstName: string
+        candidateLastName: string | null
+        companyName: string | null
+        companyIsConfidential: boolean | null
+        jobTitle: string | null
+        applicationStatus: string | null
+      }[]
+    >`
+      SELECT
+        p."id",
+        p."recruiterShare",
+        p."recruiterPaymentStatus",
+        p."createdAt",
+        c."firstName" AS "candidateFirstName",
+        c."lastName" AS "candidateLastName",
+        comp."name" AS "companyName",
+        comp."isConfidential" AS "companyIsConfidential",
+        j."title" AS "jobTitle",
+        a."status"::text AS "applicationStatus"
+      FROM "Placement" p
+      INNER JOIN "Candidate" c ON c."id" = p."candidateId"
+      LEFT JOIN "Company" comp ON comp."id" = p."companyId"
+      LEFT JOIN "Job" j ON j."id" = p."jobId"
+      LEFT JOIN "Application" a ON a."id" = p."applicationId"
+      WHERE p."recruiterId" = ${recruiterId}
+    `,
+    prisma.$queryRaw<{ status: string; count: bigint | number }[]>`
+      SELECT a."status"::text AS "status", COUNT(*) AS "count"
+      FROM "Application" a
+      INNER JOIN "Candidate" c ON c."id" = a."candidateId"
+      WHERE c."recruiterId" = ${recruiterId}
+      GROUP BY a."status"
+    `,
   ])
 
-  if (!recruiter) {
+  if (!recruiterRow) {
     redirect("/recruiter-login")
   }
+
+  const recruiter = recruiterRow
 
   // Placement Statistics
   const interviewedStatuses = new Set([
@@ -91,7 +93,7 @@ export default async function RecruiterProfilePage() {
   let joined = 0
 
   for (const group of applicationStatusGroups) {
-    const count = group._count._all
+    const count = Number(group.count)
     totalSubmitted += count
     if (interviewedStatuses.has(group.status)) interviewed += count
     if (group.status === "SELECTED" || group.status === "JOINED") selected += count
@@ -102,7 +104,6 @@ export default async function RecruiterProfilePage() {
   const joiningRatio = selected > 0 ? Math.round((joined / selected) * 100) : 0
 
   // Placement Earnings Data (Dynamically calculated from Placements table using new logic)
-  const placements = recruiter.placements || []
   const totalPlacements = placements.length
 
   let revenueGenerated = 0;
@@ -114,17 +115,17 @@ export default async function RecruiterProfilePage() {
     const share = p.recruiterShare;
 
     // REVENUE GENERATED: Selected candidates only (not yet joined)
-    if (p.application?.status === 'SELECTED') {
+    if (p.applicationStatus === 'SELECTED') {
       revenueGenerated += share;
     }
 
     // COMMISSION EARNED: Joined candidates not yet paid
-    if (p.application?.status === 'JOINED' && p.recruiterPaymentStatus === 'PENDING') {
+    if (p.applicationStatus === 'JOINED' && p.recruiterPaymentStatus === 'PENDING') {
       commissionEarned += share;
     }
 
     // COMMISSION RECEIVED: Joined candidates already paid
-    if (p.application?.status === 'JOINED' && p.recruiterPaymentStatus === 'PAID') {
+    if (p.applicationStatus === 'JOINED' && p.recruiterPaymentStatus === 'PAID') {
       commissionReceived += share;
     }
 
@@ -138,9 +139,9 @@ export default async function RecruiterProfilePage() {
   const commissionHistory = placements.map(p => {
     return {
       id: p.id,
-      candidateName: `${p.candidate?.firstName} ${p.candidate?.lastName || ''}`,
-      company: p.company?.isConfidential ? "Confidential Client" : (p.company?.name || "Unknown Company"),
-      position: p.job?.title || 'Unknown Position',
+      candidateName: `${p.candidateFirstName} ${p.candidateLastName || ''}`,
+      company: p.companyIsConfidential ? "Confidential Client" : (p.companyName || "Unknown Company"),
+      position: p.jobTitle || 'Unknown Position',
       placementDate: new Date(p.createdAt).toLocaleDateString(),
       amount: p.recruiterShare,
       status: p.recruiterPaymentStatus === 'PAID' ? 'PAID' : 'PENDING'

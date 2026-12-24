@@ -157,7 +157,7 @@ export default function KanbanBoard({
         {PIPELINE_STATUSES.map(status => {
           const columnApps = applicationsByStatus[status] || []
           return (
-            <div key={status} className="flex w-80 flex-shrink-0 flex-col rounded-2xl bg-primary-lighter border border-border p-4 shadow-sm">
+            <div key={status} className={`flex w-80 flex-shrink-0 flex-col rounded-2xl bg-primary-lighter border p-4 shadow-sm ${showBrandTheme ? "border-[#D91035]" : "border-border"}`}>
               <h3 className="mb-4 text-xs font-bold text-muted uppercase tracking-wider border-b border-border pb-2">{status === "L1_SCHEDULED" ? "L1 Schedule" : status === "L2_SCHEDULED" ? "L2 Schedule" : status === "FINAL_ROUND_SCHEDULED" ? "Final Round Schedule" : status === "SUBMITTED_TO_CLIENT" ? "Submitted To Client" : status.replace(/_/g, ' ')}</h3>
               <div className="flex flex-1 flex-col gap-3 overflow-y-auto custom-scrollbar pr-1">
                 {columnApps.map(app => (

@@ -113,6 +113,7 @@ export default function ApplicationStatusModals({
   const targetInterviewRound = getInterviewRoundForStatus(newStatus)
 
   const overlayClass = "fixed inset-0 z-50 flex items-start justify-center pt-12 p-4 bg-black/50"
+  const scheduleOverlayClass = "fixed inset-0 z-50 flex items-start justify-center pt-12 p-4"
   const cardClass = `${showBrandTheme ? "bg-[#FFFFFF]" : "bg-primary"} border border-border rounded-xl shadow-2xl w-full flex flex-col max-h-[calc(100vh-96px)]`
   const footerClass = `p-6 border-t border-border ${showBrandTheme ? "bg-[#F5F5F5]" : "bg-primary-lighter"} flex justify-end gap-3 shrink-0 rounded-b-xl`
   const cancelBtnClass = `px-4 py-2 border border-border rounded-md text-sm font-medium text-light transition-colors ${showBrandTheme ? "bg-[#FFFFFF] hover:bg-[#F5F5F5]" : "bg-primary hover:bg-border"}`
@@ -340,7 +341,10 @@ export default function ApplicationStatusModals({
     }
 
     return (
-      <div className={overlayClass} style={{ backdropFilter: "blur(4px)" }}>
+      <div
+        className={scheduleOverlayClass}
+        style={{ backgroundColor: "rgba(245, 245, 245, 0.55)", backdropFilter: "blur(4px)" }}
+      >
         <div className={`${cardClass} max-w-lg`}>
           <div className="p-6 border-b border-border shrink-0">
             <h3 className="text-xl font-bold text-light">Schedule Interview</h3>

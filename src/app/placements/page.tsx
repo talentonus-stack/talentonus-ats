@@ -90,10 +90,10 @@ async function PlacementsTableSection({
     id: row.id,
     offeredCTC: row.offeredCTC,
     expectedJoiningDate: row.expectedJoiningDate ? new Date(row.expectedJoiningDate) : null,
-    placementValue: row.placementValue,
+    placementValue: isAdmin ? row.placementValue : 0,
     // Security: Strip internal Talentonus margins if the user is an Associate Partner
     talentonusShare: isAdmin ? row.talentonusShare : 0,
-    recruiterShare: row.recruiterShare,
+    recruiterShare: isAdmin ? row.recruiterShare : 0,
     recruiterPaymentStatus: row.recruiterPaymentStatus,
     status: row.status,
     candidate: {
@@ -148,7 +148,9 @@ async function PlacementsTableSection({
               <th className="px-6 py-4 text-left text-xs font-semibold text-muted uppercase tracking-wider">Recruiter</th>
               <th className="px-6 py-4 text-right text-xs font-semibold text-muted uppercase tracking-wider">Offered CTC</th>
               <th className="px-6 py-4 text-right text-xs font-semibold text-muted uppercase tracking-wider">Expected DOJ</th>
-              <th className="px-6 py-4 text-right text-xs font-semibold text-muted uppercase tracking-wider">Total Value</th>
+              {isAdmin && (
+                <th className="px-6 py-4 text-right text-xs font-semibold text-muted uppercase tracking-wider">Total Value</th>
+              )}
               {isAdmin && (
                 <th className="px-6 py-4 text-right text-xs font-semibold text-muted uppercase tracking-wider">Our Share</th>
               )}
@@ -173,7 +175,9 @@ async function PlacementsTableSection({
                 <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-light font-medium">
                   {p.expectedJoiningDate ? new Date(p.expectedJoiningDate).toLocaleDateString() : '—'}
                 </td>
-                <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-accent font-bold">₹{(p.placementValue).toLocaleString('en-IN')}</td>
+                {isAdmin && (
+                  <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-accent font-bold">₹{(p.placementValue).toLocaleString('en-IN')}</td>
+                )}
                 {isAdmin && (
                   <td className="whitespace-nowrap px-6 py-4 text-right text-sm text-light font-bold">
                     {(() => {
@@ -232,7 +236,7 @@ async function PlacementsTableSection({
             ))}
             {placements.length === 0 && (
               <tr>
-                <td colSpan={isAdmin ? 9 : 7} className="px-6 py-12 text-sm text-muted text-center">
+                <td colSpan={isAdmin ? 9 : 6} className="px-6 py-12 text-sm text-muted text-center">
                   No placements recorded yet. Move a candidate to &quot;SELECTED&quot; status to create a placement.
                 </td>
               </tr>

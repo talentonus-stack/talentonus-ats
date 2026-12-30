@@ -10,12 +10,12 @@ import { logSectionPerf, measureDb, startPerfTimer } from "@/lib/perf"
 
 export const dynamic = "force-dynamic"
 
-function RecruiterPaymentsSkeleton() {
+function RecruiterPaymentsSkeleton({ isAdmin }: { isAdmin: boolean }) {
   return (
     <div className="space-y-4 animate-pulse" aria-busy="true">
       <div className="flex gap-3">
-        <div className="h-9 w-36 rounded-lg bg-[#0D0D0D]/10" />
-        <div className="h-9 w-48 rounded-lg bg-[#0D0D0D]/5" />
+        {isAdmin && <div className="h-9 w-36 rounded-lg bg-[#0D0D0D]/10" />}
+        <div className={`h-9 w-48 rounded-lg ${isAdmin ? "bg-[#0D0D0D]/5" : "bg-[#0D0D0D]/10"}`} />
       </div>
       <div className="rounded-2xl border border-border bg-primary-lighter shadow-lg p-6 space-y-4">
         {Array.from({ length: 5 }).map((_, idx) => (
@@ -29,11 +29,91 @@ function RecruiterPaymentsSkeleton() {
 async function RecruiterPaymentsSection({
   isAdmin,
   useBrandTheme,
+  currentUserId,
 }: {
   isAdmin: boolean
   useBrandTheme: boolean
+  currentUserId: string
 }) {
   const startedAt = startPerfTimer()
+
+  if (!isAdmin) {
+    const { data: operationsPayoutRows, dbMs, coldPool } = await measureDb(() =>
+      prisma.$queryRaw<
+        {
+          id: string
+          placementId: string | null
+          associatePartnerId: string
+          candidateName: string
+          companyName: string
+          amount: number
+          status: string
+          paidDate: Date | null
+          partnerName: string | null
+          partnerEmail: string
+          applicationStatus: string | null
+        }[]
+      >`
+        SELECT
+          op."id",
+          op."placementId",
+          op."associatePartnerId",
+          op."candidateName",
+          op."companyName",
+          op."amount",
+          op."status"::text AS "status",
+          op."paidDate",
+          ap."name" AS "partnerName",
+          ap."email" AS "partnerEmail",
+          app."status"::text AS "applicationStatus"
+        FROM "OperationsPayout" op
+        INNER JOIN "User" ap ON ap."id" = op."associatePartnerId"
+        LEFT JOIN "Placement" p ON p."id" = op."placementId"
+        LEFT JOIN "Application" app ON app."id" = p."applicationId"
+        WHERE op."associatePartnerId" = ${currentUserId}
+        ORDER BY op."createdAt" DESC
+      `
+    )
+
+    const operationsPayouts = operationsPayoutRows.map((row) => ({
+      id: row.id,
+      placementId: row.placementId,
+      associatePartnerId: row.associatePartnerId,
+      candidateName: row.candidateName,
+      companyName: row.companyName,
+      amount: row.amount,
+      status: row.status,
+      paidDate: row.paidDate ? new Date(row.paidDate).toISOString() : null,
+      associatePartner: {
+        id: row.associatePartnerId,
+        name: row.partnerName,
+        email: row.partnerEmail,
+      },
+      placement: row.applicationStatus
+        ? { application: { status: row.applicationStatus } }
+        : null,
+    }))
+
+    logSectionPerf({
+      route: "/recruiter-payments",
+      section: "OperationsSharePayouts",
+      startedAt,
+      coldPool,
+      dbMs,
+      queries: 1,
+    })
+
+    return (
+      <RecruiterPaymentsClient
+        placements={[]}
+        operationsPayouts={operationsPayouts}
+        eligibleRecruiters={[]}
+        associatePartners={[]}
+        isAdmin={false}
+        useBrandTheme={useBrandTheme}
+      />
+    )
+  }
 
   // Fetch only initial Recruiter Payouts tab data (secondary tabs load lazily when opened)
   const {
@@ -179,12 +259,20 @@ export default async function RecruiterPaymentsPage() {
     <div className="animate-fade-in max-w-7xl mx-auto">
       <PageHeader
         title="Payout Management"
-        description="Manage commission payouts to recruiters and operations partners."
+        description={
+          isAdmin
+            ? "Manage commission payouts to recruiters and operations partners."
+            : "View your operations share payouts, payment statuses, and payment dates."
+        }
         icon={Wallet}
       />
 
-      <Suspense fallback={<RecruiterPaymentsSkeleton />}>
-        <RecruiterPaymentsSection isAdmin={isAdmin} useBrandTheme={useBrandTheme} />
+      <Suspense fallback={<RecruiterPaymentsSkeleton isAdmin={isAdmin} />}>
+        <RecruiterPaymentsSection
+          isAdmin={isAdmin}
+          useBrandTheme={useBrandTheme}
+          currentUserId={sessionUser.id || ""}
+        />
       </Suspense>
     </div>
   )

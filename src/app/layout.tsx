@@ -19,13 +19,14 @@ export default async function RootLayout({
   children: React.ReactNode
 }) {
   const session = await getServerSession(authOptions)
+  const initialRole = (session?.user as { role?: string } | undefined)?.role
 
   return (
     <html lang="en">
       <body className={inter.className}>
         <Providers session={session}>
           <div className="flex h-screen bg-[#F5F5F5] text-[#0D0D0D]">
-            <LayoutWrapper>{children}</LayoutWrapper>
+            <LayoutWrapper initialRole={initialRole}>{children}</LayoutWrapper>
           </div>
         </Providers>
       </body>

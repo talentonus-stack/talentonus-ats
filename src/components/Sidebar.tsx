@@ -50,7 +50,13 @@ const PREFETCH_HOVER_DELAY_MS = 120
 const PREFETCH_COOLDOWN_MS = 10000
 const getNowMs = () => Date.now()
 
-export default function Sidebar({ onSupportClick }: { onSupportClick?: () => void }) {
+export default function Sidebar({
+  onSupportClick,
+  initialRole,
+}: {
+  onSupportClick?: () => void
+  initialRole?: string
+}) {
   const pathname = usePathname()
   const router = useRouter()
   const { data: session } = useSession()
@@ -95,7 +101,9 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
       router.prefetch(href)
     }, PREFETCH_HOVER_DELAY_MS)
   }
-  const role = (session?.user as any)?.role
+  const isRecruiterRoute = pathname === "/recruiter" || pathname?.startsWith("/recruiter/")
+  const liveRole = (session?.user as { role?: string } | undefined)?.role
+  const role = liveRole ?? (isRecruiterRoute && initialRole === "RECRUITER" ? "RECRUITER" : undefined)
   const isAdmin = role === "ADMIN"
   const isRecruiter = role === "RECRUITER"
   const isAssociatePartner = role === "ASSOCIATE_PARTNER"
@@ -188,7 +196,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
           )
         })}
 
-        {["RECRUITER", "ASSOCIATE_PARTNER"].includes(role) && (
+        {role && ["RECRUITER", "ASSOCIATE_PARTNER"].includes(role) && (
           <div className="pt-2">
             <div className="group relative">
               <button
@@ -224,7 +232,7 @@ export default function Sidebar({ onSupportClick }: { onSupportClick?: () => voi
 
       <div className="border-t border-[#262626] p-4 relative z-10 bg-[#0D0D0D]">
         <button
-          onClick={() => signOut({ callbackUrl: ["RECRUITER", "ASSOCIATE_PARTNER"].includes(role) ? '/recruiter-login' : '/login' })}
+          onClick={() => signOut({ callbackUrl: role && ["RECRUITER", "ASSOCIATE_PARTNER"].includes(role) ? '/recruiter-login' : '/login' })}
           className={`group flex w-full items-center rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
             isAdmin
               ? "text-[#F5F5F5] hover:bg-[#262626] hover:text-[#F5F5F5]"

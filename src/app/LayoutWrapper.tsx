@@ -8,13 +8,21 @@ import NextTopLoader from "nextjs-toploader"
 import RecruiterNotifications from "@/components/RecruiterNotifications"
 import SupportWidget from "@/components/SupportWidget"
 
-export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
+export default function LayoutWrapper({
+  children,
+  initialRole,
+}: {
+  children: React.ReactNode
+  initialRole?: string
+}) {
   const pathname = usePathname()
   const { data: session } = useSession()
   const [showSupport, setShowSupport] = useState(false)
   const isAuthPage = pathname === "/login" || pathname === "/recruiter-login"
+  const isRecruiterRoute = pathname === "/recruiter" || pathname?.startsWith("/recruiter/")
 
-  const role = (session?.user as any)?.role
+  const liveRole = (session?.user as { role?: string } | undefined)?.role
+  const role = liveRole ?? (isRecruiterRoute && initialRole === "RECRUITER" ? "RECRUITER" : undefined)
   const isAdmin = role === "ADMIN"
   const isRecruiter = role === "RECRUITER"
   const isAssociatePartner = role === "ASSOCIATE_PARTNER"
@@ -33,7 +41,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   return (
     <>
       <NextTopLoader color={loaderColor} showSpinner={true} shadow={`0 0 10px ${loaderColor},0 0 5px ${loaderColor}`} />
-      {useBrandTheme && <Sidebar onSupportClick={() => setShowSupport(true)} />}
+      {useBrandTheme && <Sidebar onSupportClick={() => setShowSupport(true)} initialRole={role} />}
       <main
         data-portal={isAdmin ? "admin" : isRecruiter ? "recruiter" : isAssociatePartner ? "associate-partner" : undefined}
         className="flex-1 overflow-y-auto p-8 relative bg-[#F5F5F5] text-[#0D0D0D]"
@@ -48,7 +56,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
       </main>
 
       {/* Support Widget Injection */}
-      {["RECRUITER", "ASSOCIATE_PARTNER"].includes(role) && showSupport && (
+      {role && ["RECRUITER", "ASSOCIATE_PARTNER"].includes(role) && showSupport && (
         <SupportWidget onClose={() => setShowSupport(false)} recruiterName={session?.user?.name} isRecruiter={isRecruiter} isAssociatePartner={isAssociatePartner} />
       )}
     </>
